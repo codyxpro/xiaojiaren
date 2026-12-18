@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#9333ea" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="小家人" />
+  <title>小家人 — 專屬 AI 語音與生活夥伴</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      color-scheme: dark;
+      --color-background: 11 22 34;
+      --color-surface: 19 34 56;
+      --color-primary: 168 85 247;
+      --color-secondary: 236 72 153;
+      --color-accent: 236 72 153;
+      --color-text: 226 232 240;
+      --color-icon: 148 163 184;
+      --color-muted: 161 161 170;
+      --color-border: 63 63 70;
+      --scrollbar-thumb: #71717a;
+      --scrollbar-track: rgb(var(--color-surface));
+    }
+
+    body {
+      background-color: rgb(var(--color-background));
+      color: rgb(var(--color-text));
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/index.tsx"></script>
+</body>
+
+</html>

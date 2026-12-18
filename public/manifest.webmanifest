@@ -1,0 +1,32 @@
+{
+  "name": "小家人",
+  "short_name": "小家人",
+  "description": "你的專屬 AI 語音與生活夥伴，支援即時自然語音對話、30 種聲線、長期記憶、知識庫文件與在地生活查詢。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1622",
+  "theme_color": "#9333ea",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
