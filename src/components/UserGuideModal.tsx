@@ -198,7 +198,7 @@ const UserGuideModal: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
                 <p className="font-bold text-content text-sm">🌐 六大語系＆獨立設定</p>
                 <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  支援 <strong>繁體中文、简体中文、Tiếng Việt（越）、English（英）、Bahasa Indonesia（印尼）、Filipino（菲）</strong>。語系、聲線、錄音、GPS 距離與感測器設定<strong>完全獨立儲存於本機</strong>，不影響小家人主介面，也不會混入記憶備份檔！
+                  支援 <strong>繁體中文、简体中文、Tiếng Việt（越）、English（英）、Bahasa Indonesia（印尼）、Filipino（菲）</strong>。語系、聲線、錄音與 GPS 距離設定<strong>完全獨立儲存於本機</strong>，不影響小家人主介面，也不會混入記憶備份檔！
                 </p>
               </div>
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
@@ -211,12 +211,6 @@ const UserGuideModal: React.FC = () => {
                 <p className="font-bold text-content text-sm">🛡️ 警報防誤關與麥克風協調</p>
                 <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   警報大響時，透過 AI 語音解除必須<strong>二次確認</strong>（防止電視聲誤解除）。小家人語音聊天或錄製提醒音時，會自動暫停背景語音喊停監聽，聊完自動恢復。
-                </p>
-              </div>
-              <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 space-y-1.5 sm:col-span-2">
-                <p className="font-bold text-content text-sm">🔌 廚房硬體感測器預留接口（ESP32 / Raspberry Pi / Arduino UNO）</p>
-                <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                  已內建統一事件協定 <code className="px-1 rounded bg-zinc-200/80 dark:bg-zinc-800 font-mono">kitchen-sensor-v1</code>。正式場域<strong>推薦 Wi-Fi WSS（加密 WebSocket）</strong>支援 iOS / Android / 電腦全平台；亦預留 BLE 藍牙與桌機 USB Serial 介面。可先至「⚙️ 看火設定」展開感測器區塊，點擊<strong>「模擬事件測試」</strong>按鈕（開火／無人／高溫／瓦斯煙霧／關火）完整驗收警報流程！
                 </p>
               </div>
             </div>

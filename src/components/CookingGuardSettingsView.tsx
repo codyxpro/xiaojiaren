@@ -22,6 +22,9 @@ interface CookingGuardSettingsViewProps {
   onGoHome: () => void;
 }
 
+// Keep hardware sensor UI hidden until ESP32 / Raspberry Pi / Arduino UNO setup is ready
+const SHOW_HARDWARE_SENSOR_UI = false;
+
 const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onBack, onGoHome }) => {
   const {
     language,
@@ -471,7 +474,8 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
             </label>
           </section>
 
-          {/* 7. Reserved Kitchen Hardware Sensor Bridge */}
+          {/* 7. Reserved Kitchen Hardware Sensor Bridge (hidden until hardware is ready) */}
+          {SHOW_HARDWARE_SENSOR_UI && (
           <details className="rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 overflow-hidden">
             <summary className="px-4 py-3.5 text-sm font-bold text-content cursor-pointer flex items-center justify-between gap-2 hover:bg-zinc-200/30 dark:hover:bg-zinc-800/30">
               <span>{t.settings.sensorTitle}</span>
@@ -594,6 +598,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
               </div>
             </div>
           </details>
+          )}
         </div>
       </div>
     </div>

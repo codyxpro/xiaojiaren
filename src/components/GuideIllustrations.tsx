@@ -310,27 +310,27 @@ export const LocationIllustration: React.FC = () => (
 );
 
 export const CookingGuardIllustration: React.FC = () => (
-  <svg viewBox="0 0 460 128" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" role="img" aria-label="煮食看火守護整合與感測器預留架構圖">
-    {/* Voice/Button Trigger */}
+  <svg viewBox="0 0 460 128" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" role="img" aria-label="煮食看火守護整合示意圖">
+    {/* Voice Trigger */}
     <rect x="8" y="14" width="128" height="44" rx="12" fill="#a855f7" fillOpacity="0.14" stroke="#c084fc" strokeOpacity="0.5" />
     <text x="72" y="33" textAnchor="middle" fill="currentColor" fontSize="10" fontWeight="700">🎙️ 一句話操控</text>
     <text x="72" y="48" textAnchor="middle" fill="currentColor" opacity="0.72" fontSize="8.5">「幫我燉肉 20 分鐘」</text>
 
-    {/* Hardware Trigger */}
-    <rect x="8" y="68" width="128" height="46" rx="12" fill="#3b82f6" fillOpacity="0.14" stroke="#60a5fa" strokeOpacity="0.5" />
-    <text x="72" y="88" textAnchor="middle" fill="currentColor" fontSize="10" fontWeight="700">🔌 硬體感測預留</text>
-    <text x="72" y="103" textAnchor="middle" fill="currentColor" opacity="0.72" fontSize="8.5">ESP32 / Pi / UNO</text>
+    {/* One-tap Trigger */}
+    <rect x="8" y="68" width="128" height="46" rx="12" fill="#10b981" fillOpacity="0.14" stroke="#34d399" strokeOpacity="0.5" />
+    <text x="72" y="88" textAnchor="middle" fill="currentColor" fontSize="10" fontWeight="700">👆 大字按鈕啟動</text>
+    <text x="72" y="103" textAnchor="middle" fill="currentColor" opacity="0.72" fontSize="8.5">煮湯 / 燉煮 / 燒水 / 炒菜</text>
 
     {/* Arrows to center */}
     <path d="M138 36L176 58" stroke="#c084fc" strokeWidth="1.8" strokeDasharray="4 3" />
-    <path d="M138 91L176 70" stroke="#60a5fa" strokeWidth="1.8" strokeDasharray="4 3" />
+    <path d="M138 91L176 70" stroke="#34d399" strokeWidth="1.8" strokeDasharray="4 3" />
 
     {/* Center Guard */}
     <rect x="176" y="20" width="120" height="88" rx="16" fill="#f59e0b" fillOpacity="0.16" stroke="#f59e0b" strokeWidth="1.5" />
     <text x="236" y="50" textAnchor="middle" fontSize="22">🔥</text>
     <text x="236" y="72" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="700">煮食看火守護</text>
     <text x="236" y="88" textAnchor="middle" fill="currentColor" opacity="0.72" fontSize="8.5">獨立設定・六語系</text>
-    <text x="236" y="100" textAnchor="middle" fill="currentColor" opacity="0.72" fontSize="8.5">Wi-Fi WSS 優先</text>
+    <text x="236" y="100" textAnchor="middle" fill="currentColor" opacity="0.72" fontSize="8.5">背景常駐倒數列</text>
 
     {/* Arrow right */}
     <path d="M298 64H324M324 64L318 58M324 64L318 70" stroke="#f59e0b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />

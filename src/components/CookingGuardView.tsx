@@ -218,9 +218,11 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                 <span className="px-2.5 py-1 rounded-full bg-surface border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300">
                   💌 家人錄音：{customVoiceCount}/4
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-surface border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300">
-                  🔌 感測器：{sensorStatus === 'connected' ? '已連線' : '預留'}
-                </span>
+                {sensorStatus === 'connected' && (
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
+                    🔌 感測器已連線
+                  </span>
+                )}
               </div>
 
               {/* Start Big Button */}

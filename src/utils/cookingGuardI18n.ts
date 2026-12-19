@@ -110,7 +110,7 @@ export interface CookingTranslations {
 export const COOKING_TRANSLATIONS: Record<CookingLanguage, CookingTranslations> = {
   'zh-TW': {
     title: '煮食看火守護',
-    subtitle: '獨立設定・六語系・家人錄音・感測器預留',
+    subtitle: '獨立設定・六語系・家人錄音・GPS守護',
     homeBtn: '回首頁',
     settingsBtn: '看火設定',
     backBtn: '返回看火',
@@ -196,7 +196,7 @@ export const COOKING_TRANSLATIONS: Record<CookingLanguage, CookingTranslations> 
   },
   'zh-CN': {
     title: '煮食看火守护',
-    subtitle: '独立设置・六语系・家人录音・传感器预留',
+    subtitle: '独立设置・六语系・家人录音・GPS守护',
     homeBtn: '回首页',
     settingsBtn: '看火设置',
     backBtn: '返回看火',
@@ -282,7 +282,7 @@ export const COOKING_TRANSLATIONS: Record<CookingLanguage, CookingTranslations> 
   },
   vi: {
     title: 'Canh Bếp An Toàn',
-    subtitle: 'Cài đặt riêng・6 ngôn ngữ・Giọng gia đình・Cảm biến',
+    subtitle: 'Cài đặt riêng・6 ngôn ngữ・Giọng gia đình・GPS',
     homeBtn: 'Trang chủ',
     settingsBtn: 'Cài đặt bếp',
     backBtn: 'Quay lại',
@@ -368,7 +368,7 @@ export const COOKING_TRANSLATIONS: Record<CookingLanguage, CookingTranslations> 
   },
   en: {
     title: 'Cooking Guard',
-    subtitle: 'Isolated Settings・6 Languages・Family Voice・Sensor Ready',
+    subtitle: 'Isolated Settings・6 Languages・Family Voice・GPS Guard',
     homeBtn: 'Home',
     settingsBtn: 'Guard Settings',
     backBtn: 'Back',
@@ -454,7 +454,7 @@ export const COOKING_TRANSLATIONS: Record<CookingLanguage, CookingTranslations> 
   },
   id: {
     title: 'Penjaga Kompor',
-    subtitle: 'Pengaturan Terpisah・6 Bahasa・Rekaman Keluarga・Sensor',
+    subtitle: 'Pengaturan Terpisah・6 Bahasa・Rekaman Keluarga・GPS',
     homeBtn: 'Beranda',
     settingsBtn: 'Pengaturan',
     backBtn: 'Kembali',
@@ -540,7 +540,7 @@ export const COOKING_TRANSLATIONS: Record<CookingLanguage, CookingTranslations> 
   },
   'fil-PH': {
     title: 'Bantay Kalan',
-    subtitle: 'Hiwalay na Setting・6 Wika・Boses Pamilya・Handa sa Sensor',
+    subtitle: 'Hiwalay na Setting・6 Wika・Boses Pamilya・GPS Guard',
     homeBtn: 'Home',
     settingsBtn: 'Setting ng Kalan',
     backBtn: 'Bumalik',

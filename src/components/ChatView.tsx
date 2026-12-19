@@ -1818,7 +1818,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                             ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/50'
                                             : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'
                                 }`}
-                                title="開啟獨立的煮食看火守護（六語系・家人錄音・感測器預留）"
+                                title="開啟獨立的煮食看火守護（六語系・家人錄音・GPS離家警示）"
                             >
                                 <span>🔥</span>
                                 <span>{cookingGuard.isRunning ? formatCountdown(cookingGuard.remainingSeconds) : '看火'}</span>
