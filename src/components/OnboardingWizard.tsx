@@ -399,7 +399,7 @@ const OnboardingWizard: React.FC = () => {
                   type="text"
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
-                  placeholder="例如：老爸、媽媽、Jerry"
+                  placeholder="例如：老爸、媽媽、小明"
                   className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-content focus:border-primary outline-none"
                 />
               </div>

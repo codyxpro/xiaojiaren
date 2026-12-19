@@ -340,7 +340,7 @@ export const CookingGuardIllustration: React.FC = () => (
     <rect x="328" y="14" width="124" height="100" rx="14" fill="#ef4444" fillOpacity="0.12" stroke="#f87171" strokeOpacity="0.5" />
     <text x="390" y="38" textAnchor="middle" fill="currentColor" fontSize="10.5" fontWeight="700">三層提醒保護</text>
     <text x="390" y="58" textAnchor="middle" fill="currentColor" opacity="0.82" fontSize="9">1. 家人真實錄音</text>
-    <text x="390" y="75" textAnchor="middle" fill="currentColor" opacity="0.82" fontSize="9">2. 高鐵鐘琴+AI語音</text>
+    <text x="390" y="75" textAnchor="middle" fill="currentColor" opacity="0.82" fontSize="9">2. 溫馨鐘琴+AI語音</text>
     <text x="390" y="92" textAnchor="middle" fill="currentColor" opacity="0.82" fontSize="9">3. GPS 離家／喊停</text>
     <text x="390" y="106" textAnchor="middle" fill="#ef4444" fontSize="8" fontWeight="700">警報防誤關二次確認</text>
   </svg>

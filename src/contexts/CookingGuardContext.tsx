@@ -21,7 +21,7 @@ import {
   loadCookingGuardVoice,
   saveCookingGuardVoice,
 } from '../utils/voices';
-import { playThsrDepartureChime } from '../utils/thsrChime';
+import { playReminderChime } from '../utils/reminderChime';
 import { setBackgroundMicHold, subscribeMicLeases } from '../utils/micCoordinator';
 import {
   COOKING_TRANSLATIONS,
@@ -543,7 +543,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     speakingNowRef.current = true;
     try {
       const ctx = getAudioCtx();
-      const delayMs = playThsrDepartureChime(ctx, { gentle, repeats: gentle ? 1 : 2 });
+      const delayMs = playReminderChime(ctx, { gentle, repeats: gentle ? 1 : 2 });
       await new Promise((r) => setTimeout(r, delayMs));
 
       // Priority 1: Custom Family Voice Recording (IndexedDB)

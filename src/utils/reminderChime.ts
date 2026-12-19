@@ -1,7 +1,8 @@
 /**
- * Synthesizes a Taiwan High Speed Rail (THSR) inspired departure chime
- * using Web Audio API bell/celesta harmonics (upward & downward arpeggio
- * motif with warm station chime resolution).
+ * Synthesizes an original warm home reminder chime using Web Audio API
+ * bell/celesta harmonics (gentle pentatonic ascending motif with a soft
+ * major resolution chord). Fully original — not modeled after any railway
+ * or third-party trademarked jingle.
  */
 
 interface ChimeNote {
@@ -11,18 +12,18 @@ interface ChimeNote {
   velocity?: number;
 }
 
+// Original gentle home-bell motif (D5 -> E5 -> G5 -> A5 -> G5)
 const SINGLE_PHRASE_NOTES: ChimeNote[] = [
-  { freq: 523.25, startSec: 0.0, durationSec: 0.32, velocity: 0.86 }, // C5
-  { freq: 698.46, startSec: 0.12, durationSec: 0.32, velocity: 0.9 }, // F5
-  { freq: 880.0, startSec: 0.24, durationSec: 0.34, velocity: 0.95 }, // A5
-  { freq: 1046.5, startSec: 0.36, durationSec: 0.38, velocity: 1.0 }, // C6
-  { freq: 880.0, startSec: 0.48, durationSec: 0.32, velocity: 0.9 }, // A5
-  { freq: 698.46, startSec: 0.6, durationSec: 0.34, velocity: 0.85 }, // F5
+  { freq: 587.33, startSec: 0.0, durationSec: 0.34, velocity: 0.85 }, // D5
+  { freq: 659.25, startSec: 0.14, durationSec: 0.34, velocity: 0.88 }, // E5
+  { freq: 783.99, startSec: 0.28, durationSec: 0.36, velocity: 0.94 }, // G5
+  { freq: 880.0, startSec: 0.42, durationSec: 0.38, velocity: 0.98 }, // A5
+  { freq: 783.99, startSec: 0.58, durationSec: 0.42, velocity: 0.9 }, // G5
 ];
 
-const PHRASE_STRIDE_SEC = 0.78;
+const PHRASE_STRIDE_SEC = 0.86;
 
-const buildThsrChimeNotes = (repeats: number): { notes: ChimeNote[]; voiceDelayMs: number } => {
+const buildReminderChimeNotes = (repeats: number): { notes: ChimeNote[]; voiceDelayMs: number } => {
   const safeRepeats = Math.max(1, Math.min(6, Math.round(repeats)));
   const notes: ChimeNote[] = [];
 
@@ -38,15 +39,16 @@ const buildThsrChimeNotes = (repeats: number): { notes: ChimeNote[]; voiceDelayM
     }
   }
 
-  // Warm station chime resolution chord (C5 + F5 + A5) after the final phrase
-  const chordStartSec = safeRepeats * PHRASE_STRIDE_SEC;
+  // Warm G-major bell resolution chord (G4 + B4 + D5 + G5)
+  const chordStartSec = safeRepeats * PHRASE_STRIDE_SEC + 0.04;
   notes.push(
-    { freq: 523.25, startSec: chordStartSec, durationSec: 0.85, velocity: 0.65 },
-    { freq: 698.46, startSec: chordStartSec, durationSec: 0.9, velocity: 0.72 },
-    { freq: 880.0, startSec: chordStartSec, durationSec: 0.85, velocity: 0.6 }
+    { freq: 392.0, startSec: chordStartSec, durationSec: 0.88, velocity: 0.55 },
+    { freq: 493.88, startSec: chordStartSec, durationSec: 0.88, velocity: 0.6 },
+    { freq: 587.33, startSec: chordStartSec, durationSec: 0.9, velocity: 0.66 },
+    { freq: 783.99, startSec: chordStartSec, durationSec: 0.92, velocity: 0.62 }
   );
 
-  const voiceDelayMs = Math.round((chordStartSec + 0.31) * 1000);
+  const voiceDelayMs = Math.round((chordStartSec + 0.32) * 1000);
   return { notes, voiceDelayMs };
 };
 
@@ -60,12 +62,12 @@ const scheduleBellNote = (
   const start = baseTime + note.startSec;
   const vel = (note.velocity ?? 0.9) * masterGainScale;
 
-  // Fundamental + bright celesta 2x & shimmer 3x overtones
+  // Fundamental + soft celesta 2x & subtle 3x overtones
   const partials: Array<{ ratio: number; weight: number; decayScale: number }> = [
     { ratio: 1.0, weight: 0.24, decayScale: 1.0 },
     { ratio: 1.0018, weight: 0.06, decayScale: 0.95 },
     { ratio: 2.0, weight: 0.075, decayScale: 0.65 },
-    { ratio: 3.0, weight: 0.022, decayScale: 0.4 },
+    { ratio: 3.0, weight: 0.02, decayScale: 0.4 },
   ];
 
   for (const p of partials) {
@@ -77,7 +79,7 @@ const scheduleBellNote = (
     const peak = Math.max(0.002, vel * p.weight);
     const partialEnd = start + note.durationSec * p.decayScale;
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(peak, start + 0.009);
+    gain.gain.linearRampToValueAtTime(peak, start + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, Math.max(start + 0.05, partialEnd));
 
     osc.connect(gain);
@@ -88,16 +90,16 @@ const scheduleBellNote = (
 };
 
 /**
- * Plays the THSR departure chime (defaulting to 3 motif repeats) and returns
- * the recommended delay (ms) before starting a spoken announcement cleanly.
+ * Plays the original warm reminder chime and returns the recommended delay (ms)
+ * before starting a spoken announcement cleanly.
  */
-export const playThsrDepartureChime = (
+export const playReminderChime = (
   ctx: AudioContext,
   options?: { gentle?: boolean; repeats?: number }
 ): number => {
   const gentle = Boolean(options?.gentle);
-  const repeats = options?.repeats ?? 3;
-  const { notes, voiceDelayMs } = buildThsrChimeNotes(repeats);
+  const repeats = options?.repeats ?? 2;
+  const { notes, voiceDelayMs } = buildReminderChimeNotes(repeats);
   const masterScale = gentle ? 0.72 : 1.0;
 
   const filter = ctx.createBiquadFilter();

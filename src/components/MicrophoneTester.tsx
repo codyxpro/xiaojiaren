@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { acquireMicLeaseReady, releaseMicLease, useMicLease } from '../utils/micCoordinator';
 import { requestMicrophoneStream } from '../utils/audioUtils';
-import { playThsrDepartureChime } from '../utils/thsrChime';
+import { playReminderChime } from '../utils/reminderChime';
 
 const MicrophoneTester: React.FC<{ onClose: () => void; onGoHome?: () => void }> = ({ onClose, onGoHome }) => {
     const [permissionState, setPermissionState] = useState<PermissionState | 'unknown' | 'prompt'>('unknown');
@@ -192,19 +192,19 @@ const MicrophoneTester: React.FC<{ onClose: () => void; onGoHome?: () => void }>
 
     const testSpeakerOutput = async () => {
         setError(null);
-        setSpeakerStatus('🔊 正在播放高鐵啟程音測試喇叭輸出...');
+        setSpeakerStatus('🔊 正在播放溫馨提醒鐘琴測試喇叭輸出...');
         try {
             const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
             const ctx = new AudioCtx();
             if (ctx.state === 'suspended') {
                 await ctx.resume();
             }
-            const durationMs = playThsrDepartureChime(ctx, { gentle: true, repeats: 1 });
+            const durationMs = playReminderChime(ctx, { gentle: true, repeats: 1 });
             window.setTimeout(() => {
                 if ((ctx.state as AudioContextState) !== 'closed') {
                     void ctx.close().catch(() => {});
                 }
-                setSpeakerStatus('✅ 喇叭測試完成（若有聽見清脆高鐵鐘琴聲代表輸出正常）');
+                setSpeakerStatus('✅ 喇叭測試完成（若有聽見清脆鐘琴聲代表輸出正常）');
             }, durationMs + 700);
         } catch (err: any) {
             setSpeakerStatus(null);

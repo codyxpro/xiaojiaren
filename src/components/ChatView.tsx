@@ -2113,7 +2113,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     value={memoryStore.userNickname}
                                     onChange={(e) => setMemoryStore((prev) => ({ ...prev, userNickname: e.target.value }))}
                                     onBlur={() => void syncMemoryToLiveSession(memoryStore)}
-                                    placeholder="例：Jerry、老爸、媽媽"
+                                    placeholder="例：小明、老爸、媽媽"
                                     className="w-full bg-surface dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-content focus:outline-none focus:border-primary"
                                 />
                             </div>
@@ -2543,7 +2543,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 type="text"
                                 value={voiceConfig.customStyleNote}
                                 onChange={(e) => updateVoiceConfig({ customStyleNote: e.target.value })}
-                                placeholder="自訂稱呼或語氣備註（選填，例：稱呼我 Jerry、語氣像老朋友）"
+                                placeholder="自訂稱呼或語氣備註（選填，例：稱呼我小明、語氣像老朋友）"
                                 className="w-full bg-surface dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-content placeholder:text-zinc-500 focus:outline-none focus:border-purple-500"
                             />
                             <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface/80 dark:bg-zinc-900/70 border border-zinc-300 dark:border-zinc-700/80 cursor-pointer">
