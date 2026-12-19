@@ -20,6 +20,7 @@ interface GuideSection {
 
 const GUIDE_SECTIONS: GuideSection[] = [
   { id: 'overview', icon: '🗺️', label: '介面總覽' },
+  { id: 'tips', icon: '💡', label: '實用小撇步' },
   { id: 'cooking', icon: '🔥', label: '小灶神' },
   { id: 'apikey', icon: '🔑', label: 'API Key' },
   { id: 'voice', icon: '🎙️', label: '語音聊天' },
@@ -27,6 +28,101 @@ const GUIDE_SECTIONS: GuideSection[] = [
   { id: 'location', icon: '📍', label: '在地查詢' },
   { id: 'pwa', icon: '📱', label: '手機安裝' },
   { id: 'privacy', icon: '🔒', label: '隱私與FAQ' },
+];
+
+interface TipGroup {
+  icon: string;
+  title: string;
+  badge: string;
+  colorClass: string;
+  tip: string;
+  examples: string[];
+}
+
+const TIP_GROUPS: TipGroup[] = [
+  {
+    icon: '🗺️',
+    title: '找地址・導航・看店家實景照',
+    badge: '免 API Key',
+    colorClass: 'border-emerald-500/35 bg-emerald-500/8',
+    tip: '小家人回答出現完整台灣地址時，泡泡底下會自動冒出「地圖／實景照」「導航」「圖片」按鈕（手機直開 Google Maps App）。到「📍 位置」開啟「＋語音導航工具」後，就能直接說「導航去…」。',
+    examples: [
+      '幫我找板橋車站附近好吃的牛肉麵，附上完整地址',
+      '這附近步行 10 分鐘內有什麼適合長輩吃的小吃？',
+      '導航去大庭牛肉麵',
+    ],
+  },
+  {
+    icon: '📷',
+    title: '拍照片・錄短影片問問題（原檔不存）',
+    badge: '保護隱私',
+    colorClass: 'border-teal-500/35 bg-teal-500/8',
+    tip: '點輸入框左側 📷 可選最多 3 張照片（自動壓縮減肥）或 15 秒內短影片（含聲音）。原檔不寫入本機，大影片分析完立即刪除，只保留文字結果供「📌 記住」存檔。證件、銀行卡請勿上傳。',
+    examples: [
+      '（拍藥袋）幫我整理早晚飯後怎麼吃、有哪些注意事項',
+      '（拍家電燈號）這個燈一直閃是什麼意思？請白話說明',
+      '（錄 10 秒短片）幫我聽看看這個家電異音正常嗎？',
+    ],
+  },
+  {
+    icon: '🔥',
+    title: '一句話操控「小灶神」煮食守護',
+    badge: '獨立雙核',
+    colorClass: 'border-amber-500/40 bg-amber-500/8',
+    tip: '支援同時講「總分鐘＋每幾分鐘提醒」，也相容舊詞「看火／顧火」。提醒響起時會自動壓低小家人通話音量避免撞聲；10 秒無操作自動進入純黑 OLED 30% 省電暗屏。',
+    examples: [
+      '幫我煮豬腳 10 分鐘，每隔兩分鐘提醒',
+      '改成每 3 分鐘提醒一次',
+      '關閉中途提醒',
+      '還有幾分鐘？',
+      '延長 5 分鐘',
+      '我關火了',
+    ],
+  },
+  {
+    icon: '📚',
+    title: '查百科參考圖（地標／動植物／歷史）',
+    badge: '合法授權',
+    colorClass: 'border-blue-500/35 bg-blue-500/8',
+    tip: '到「📍 位置」勾選「啟用進階百科參考圖（Wikimedia Commons）」，每則回答下方會多出「📚 百科參考圖」按鈕，自動顯示作者與 CC 授權來源（小巷小吃實景仍建議點 Google 地圖）。',
+    examples: [
+      '介紹一下林本源園邸的歷史特色',
+      '台北 101 的建築設計有什麼亮點？',
+    ],
+  },
+  {
+    icon: '🚗',
+    title: '開車／Apple CarPlay 搭配密技',
+    badge: '免持陪伴',
+    colorClass: 'border-indigo-500/35 bg-indigo-500/8',
+    tip: '出發前將手機固定架上並連上車機藍牙／CarPlay，點麥克風即可透過車內喇叭聊天查天氣新聞。停靠時點「🧭 導航」，Google Maps 路線直接投射到 CarPlay 螢幕！建議用 iPhone「捷徑」設定喊 Siri 一鍵打開小家人。',
+    examples: [
+      '幫我查今天台北到台中的國道天氣與注意事項',
+      '幫我查離這裡最近的中油加油站地址',
+    ],
+  },
+  {
+    icon: '👨‍👩‍👧',
+    title: '長輩陪伴・幼兒說故事・外籍看護',
+    badge: '全家適用',
+    colorClass: 'border-pink-500/35 bg-pink-500/8',
+    tip: '點「🎙️ 聲音設定」切換「長輩陪伴」並勾選「國台語混合理解」最貼近長輩；切換「幼兒保母(5歲以下)」或「善於說故事的姐姐」可完整講述睡前故事。小灶神另內建繁中、印尼、越、菲、英、泰六語系獨立介面。',
+    examples: [
+      '說一個小兔子找月亮的溫馨睡前故事給我孫子聽',
+      '台語的「吃飽了沒」和「路上小心」怎麼說？',
+    ],
+  },
+  {
+    icon: '🧠',
+    title: '長期記憶・知識庫・跨裝置搬家',
+    badge: '只存本機',
+    colorClass: 'border-purple-500/35 bg-purple-500/8',
+    tip: '按泡泡右下角「📌 記住」或到「🧠 記憶」新增生活習慣，下次聊天自然延續。也可從「⚙️ 系統 → 知識庫」上傳 PDF/Word/Excel/CSV 並勾選掛載。匯出 .json 備份嚴格不含 API Key，安心從電腦傳到手機。',
+    examples: [
+      '幫我記住：媽媽不吃香菜，每週三早上九點要回診',
+      '整理一下這份健康檢查 PDF 需要注意的紅字項目',
+    ],
+  },
 ];
 
 const MobileScrollIllustration: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -45,6 +141,17 @@ const UserGuideModal: React.FC = () => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<string>('overview');
+  const [copiedExample, setCopiedExample] = useState<string | null>(null);
+
+  const handleCopyExample = (text: string) => {
+    const clean = text.replace(/^（[^）]+）/, '').trim();
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(clean).then(() => {
+        setCopiedExample(text);
+        window.setTimeout(() => setCopiedExample((cur) => (cur === text ? null : cur)), 1800);
+      }).catch(() => {});
+    }
+  };
 
   // Sync native modal dialog state
   useEffect(() => {
@@ -199,6 +306,55 @@ const UserGuideModal: React.FC = () => {
           </div>
         )}
 
+        {activeTab === 'tips' && (
+          <div className="space-y-3.5 animate-fade-in-up">
+            <div className="p-3.5 rounded-xl bg-gradient-to-r from-purple-500/12 via-pink-500/10 to-amber-500/12 border border-purple-500/30 text-sm text-content leading-relaxed">
+              💡 <strong>一秒上手小撇步：</strong>下方整理了小家人與小灶神最實用的情境教學。<strong>點擊任一句範例</strong>即可複製到剪貼簿，直接貼到對話框或對麥克風照著唸就能玩！
+            </div>
+            <div className="grid grid-cols-1 gap-3">
+              {TIP_GROUPS.map((group) => (
+                <section
+                  key={group.title}
+                  className={`p-3.5 sm:p-4 rounded-2xl border ${group.colorClass} space-y-2.5`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm sm:text-base font-bold text-content flex items-center gap-1.5">
+                      <span>{group.icon}</span>
+                      <span>{group.title}</span>
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full bg-background/80 border border-zinc-300/70 dark:border-zinc-700/80 text-xs font-medium text-zinc-700 dark:text-zinc-300 shrink-0">
+                      {group.badge}
+                    </span>
+                  </div>
+                  <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                    {group.tip}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.examples.map((ex) => {
+                      const isCopied = copiedExample === ex;
+                      return (
+                        <button
+                          key={ex}
+                          type="button"
+                          onClick={() => handleCopyExample(ex)}
+                          className={`px-3 py-1.5 rounded-xl text-left text-xs font-medium border transition-all ${
+                            isCopied
+                              ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-800 dark:text-emerald-200'
+                              : 'bg-background/85 dark:bg-zinc-900/75 border-zinc-300/80 dark:border-zinc-700 text-content hover:border-primary/60'
+                          }`}
+                          title="點擊複製例句"
+                        >
+                          {isCopied ? '✅ 已複製例句！' : `「${ex}」`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </div>
+        )}
+
         {activeTab === 'cooking' && (
           <div className="space-y-4 animate-fade-in-up">
             <MobileScrollIllustration>
@@ -206,12 +362,18 @@ const UserGuideModal: React.FC = () => {
             </MobileScrollIllustration>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
-                <p className="font-bold text-content text-sm">🔥 兩種啟動方式（B + C 整合）</p>
+                <p className="font-bold text-content text-sm">🔥 兩種啟動方式＋語音設提醒</p>
                 <ul className="list-disc list-inside space-y-1 text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  <li>點主畫面頂列 <strong>「🔥 小灶神」</strong> 進入大字煮食看火守護頁面。</li>
-                  <li>直接對小家人說或打字：<strong>「幫我燉肉 20 分鐘」</strong>、<strong>「還有幾分鐘？」</strong>、<strong>「延長 5 分鐘」</strong>、<strong>「我關火了」</strong>。</li>
-                  <li>切回聊天頁仍會<strong>背景常駐倒數</strong>，頂部自動顯示「守護膠囊條」。</li>
+                  <li>點主畫面頂列 <strong>「🔥 小灶神」</strong>，提供煮湯／燉滷／燒開水／煎炒 4 款動態料理爐火橫幅。</li>
+                  <li>直接對小家人說：<strong>「幫我煮豬腳 10 分鐘，每隔兩分鐘提醒」</strong>、<strong>「改成每 3 分鐘提醒」</strong>、<strong>「關閉中途提醒」</strong>、<strong>「還有幾分鐘？」</strong>、<strong>「延長 5 分鐘」</strong>、<strong>「我關火了」</strong>。</li>
+                  <li>切回聊天頁仍<strong>背景獨立倒數</strong>，播放提醒時會自動壓低小家人通話音量（音量避讓），不撞聲也不會被斷線影響！</li>
                 </ul>
+              </div>
+              <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                <p className="font-bold text-content text-sm">🌙 間隔溫馨提醒 ＆ 30% 省電暗屏</p>
+                <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  可設定每 <strong>1～60 分鐘</strong>重複溫馨提醒一次，並自訂無操作 <strong>5 / 10 / 30 / 60 秒</strong>後自動進入<strong>純黑 OLED 約 30% 亮度暗屏</strong>（仍持續顯示圓環爐火與倒數，輕點任意處立即恢復，警報響起自動亮屏）。
+                </p>
               </div>
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
                 <p className="font-bold text-content text-sm">🌐 六大語系＆獨立設定</p>
@@ -352,22 +514,24 @@ const UserGuideModal: React.FC = () => {
               <LocationIllustration />
             </MobileScrollIllustration>
             <div className="p-4 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-3 text-sm text-zinc-700 dark:text-zinc-300">
-              <h2 className="text-base font-bold text-content">你可以這樣問小家人：</h2>
+              <h2 className="text-base font-bold text-content">路名精準定位・Google 地圖・實景照</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {[
                   '「這裡今天天氣怎麼樣？要帶傘嗎？」',
-                  '「附近有什麼適合長輩吃的小吃？」',
+                  '「附近步行範圍內有什麼適合長輩吃的小吃？附上地址」',
+                  '「導航去大庭牛肉麵」（需開啟語音導航工具）',
                   '「幫我查今天的最新台灣新聞重點」',
-                  '「從桃園火車站怎麼搭車去台北 101？」',
                 ].map((q) => (
                   <div key={q} className="px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 font-medium">
                     {q}
                   </div>
                 ))}
               </div>
-              <p className="leading-relaxed">
-                若電腦瀏覽器的 GPS 定位受 VPN 或公司網路影響而偏移，系統會自動與裝置時區比對校正；也可以直接在「📍 位置」面板點選常用縣市或手動輸入行政區（如「桃園市桃園區」）。
-              </p>
+              <ul className="list-disc list-inside space-y-1.5 leading-relaxed">
+                <li><strong>精準路名與隱私兼顧：</strong>透過 OpenStreetMap Nominatim + Photon 解析到路名與鄰里（如「板橋・金華街」），自動去除巷／弄／門牌保護隱私，並優先搜尋步行 500 公尺～1 公里內美食店家。</li>
+                <li><strong>自動產生按鈕（預設）：</strong>AI 回答出現台灣地址時，自動附上 <strong>「🗺️ 地圖／實景照」</strong>、<strong>「🧭 導航」</strong>（自動帶入 GPS 起點）、<strong>「🖼️ 圖片」</strong> 按鈕，手機直開 Google Maps App、零版權風險。</li>
+                <li><strong>選用功能（於「📍 位置」切換）：</strong>可加開 <strong>「＋語音『導航去…』工具」</strong> 及 <strong>Wikimedia Commons 百科參考圖</strong>（適用地標、動植物、歷史，附作者與授權標註）。</li>
+              </ul>
             </div>
           </div>
         )}
