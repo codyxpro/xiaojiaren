@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import {
   ApiKeyIllustration,
+  CookingGuardIllustration,
   InterfaceOverviewIllustration,
   LocationIllustration,
   MemoryKbIllustration,
@@ -19,6 +20,7 @@ interface GuideSection {
 
 const GUIDE_SECTIONS: GuideSection[] = [
   { id: 'overview', icon: '🗺️', label: '介面總覽' },
+  { id: 'cooking', icon: '🔥', label: '看火守護' },
   { id: 'apikey', icon: '🔑', label: 'API Key' },
   { id: 'voice', icon: '🎙️', label: '語音聊天' },
   { id: 'memory', icon: '🧠', label: '記憶知識庫' },
@@ -160,9 +162,9 @@ const UserGuideModal: React.FC = () => {
                 { n: '2', c: 'bg-emerald-500', title: '📍 位置', desc: '設定所在城市或行政區，方便小家人查詢當地天氣、美食與交通。' },
                 { n: '3', c: 'bg-purple-500', title: '🎙️ 聲音', desc: '挑選 30 種 AI 聲線、8 種說話性格（含長輩陪伴、幼兒保母、說故事姐姐）、國台語混合理解與防打斷模式。' },
                 { n: '4', c: 'bg-blue-500', title: '📖 說明', desc: '隨時開啟這份圖文操作手冊，或從底部重新啟動新手設定精靈。' },
-                { n: '5', c: 'bg-amber-500', title: '⚙️ 系統／知識庫', desc: '填入 Gemini API Key、測試麥克風與喇叭、更換主題與管理上傳文件。' },
-                { n: '6', c: 'bg-pink-500', title: '大麥克風按鈕', desc: '點一下開始即時語音通話（亮紅燈），再點一下結束通話並自動整理重點。' },
-                { n: '7', c: 'bg-teal-500', title: '文字輸入框', desc: '安靜場合不方便開口時，可以直接打字聊天，同樣支援上網查詢最新資訊。' },
+                { n: '5', c: 'bg-amber-500', title: '⚙️ 系統／知識庫', desc: '填入 Gemini API Key、測試麥克風與喇叭、調整字體（A- / 100% / A+）、更換主題與管理上傳文件。' },
+                { n: '6', c: 'bg-pink-500', title: '大麥克風按鈕', desc: '點一下開始即時語音通話（亮紅燈），支援一句話啟動「🔥 看火守護」。' },
+                { n: '7', c: 'bg-teal-500', title: '文字輸入框', desc: '安靜場合直接打字聊天，也可輸入「幫我燉肉 20 分鐘」「我關火了」直接操作看火守護。' },
               ].map((item) => (
                 <div
                   key={item.n}
@@ -177,6 +179,49 @@ const UserGuideModal: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'cooking' && (
+          <div className="space-y-4 animate-fade-in-up">
+            <CookingGuardIllustration />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                <p className="font-bold text-content text-sm">🔥 兩種啟動方式（B + C 整合）</p>
+                <ul className="list-disc list-inside space-y-1 text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  <li>點主畫面頂列 <strong>「🔥 看火」</strong> 進入大字看火守護頁面。</li>
+                  <li>直接對小家人說或打字：<strong>「幫我燉肉 20 分鐘」</strong>、<strong>「還有幾分鐘？」</strong>、<strong>「延長 5 分鐘」</strong>、<strong>「我關火了」</strong>。</li>
+                  <li>切回聊天頁仍會<strong>背景常駐倒數</strong>，頂部自動顯示「守護膠囊條」。</li>
+                </ul>
+              </div>
+              <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                <p className="font-bold text-content text-sm">🌐 六大語系＆獨立設定</p>
+                <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  支援 <strong>繁體中文、简体中文、Tiếng Việt（越）、English（英）、Bahasa Indonesia（印尼）、Filipino（菲）</strong>。語系、聲線、錄音、GPS 距離與感測器設定<strong>完全獨立儲存於本機</strong>，不影響小家人主介面，也不會混入記憶備份檔！
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                <p className="font-bold text-content text-sm">💌 家人真實錄音提醒（IndexedDB）</p>
+                <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  在「⚙️ 看火設定」中可錄製或上傳 <strong>4 個提醒槽位</strong>（時間到、離家移動、中途提醒、關火回應，各上限 30 秒 / 10MB）。警報時優先播放家人真實聲音，其次才用 AI 語音或系統 TTS；只存在本機絕不上傳。
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                <p className="font-bold text-content text-sm">🛡️ 警報防誤關與麥克風協調</p>
+                <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  警報大響時，透過 AI 語音解除必須<strong>二次確認</strong>（防止電視聲誤解除）。小家人語音聊天或錄製提醒音時，會自動暫停背景語音喊停監聽，聊完自動恢復。
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 space-y-1.5 sm:col-span-2">
+                <p className="font-bold text-content text-sm">🔌 廚房硬體感測器預留接口（ESP32 / Raspberry Pi / Arduino UNO）</p>
+                <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                  已內建統一事件協定 <code className="px-1 rounded bg-zinc-200/80 dark:bg-zinc-800 font-mono">kitchen-sensor-v1</code>。正式場域<strong>推薦 Wi-Fi WSS（加密 WebSocket）</strong>支援 iOS / Android / 電腦全平台；亦預留 BLE 藍牙與桌機 USB Serial 介面。可先至「⚙️ 看火設定」展開感測器區塊，點擊<strong>「模擬事件測試」</strong>按鈕（開火／無人／高溫／瓦斯煙霧／關火）完整驗收警報流程！
+                </p>
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-500/12 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+              ⚠️ <strong>安全提醒：</strong>手機鎖屏或省電模式可能暫停提醒與連線。本功能為輔助工具，實際廚房安全請務必搭配國家認證之獨立瓦斯遮斷閥、煙霧偵測器與實體定時器。
             </div>
           </div>
         )}
@@ -341,7 +386,11 @@ const UserGuideModal: React.FC = () => {
                 },
                 {
                   q: '清除瀏覽器紀錄／網站資料會怎樣？',
-                  a: '因為資料完全存在本機，清除網站資料會讓 API Key、記憶與知識庫一起清空。建議重要記憶定期在「🧠 記憶」底部匯出 .json 備份。',
+                  a: '因為資料完全存在本機，清除網站資料會讓 API Key、記憶、知識庫、看火設定與家人錄音一起清空。建議重要記憶定期在「🧠 記憶」或「⚙️ 系統」匯出不含 API Key 的 .json 備份檔。',
+                },
+                {
+                  q: '記憶備份檔會包含看火設定、錄音檔或 API Key 嗎？',
+                  a: '都不會！跨裝置 .json 備份嚴格排除 API Key；看火守護的設定（cooking_guard_*）與家人錄音檔（IndexedDB）也完全獨立存放於本機裝置，不混入小家人備份檔。',
                 },
                 {
                   q: '可以給爸媽或家人使用嗎？怎麼分享？',

@@ -1,12 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { AppProvider, useApp } from './contexts/AppContext';
+import { CookingGuardProvider } from './contexts/CookingGuardContext';
 import ChatView from './components/ChatView';
 import SettingsDrawer from './components/SettingsDrawer';
 import OnboardingWizard from './components/OnboardingWizard';
 import UserGuideModal from './components/UserGuideModal';
 
+const CookingGuardView = lazy(() => import('./components/CookingGuardView'));
+
 const AppShell: React.FC = () => {
   const { settings } = useApp();
+  const [activeView, setActiveView] = useState<'chat' | 'cooking'>('chat');
   const [installPrompt, setInstallPrompt] = useState<any>(null);
 
   useEffect(() => {
@@ -63,7 +67,19 @@ const AppShell: React.FC = () => {
       )}
 
       <main className="flex-1 flex flex-col relative min-w-0 overflow-hidden bg-background">
-        <ChatView />
+        {activeView === 'cooking' ? (
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center text-sm text-zinc-500">
+                🔥 正在載入煮食看火守護...
+              </div>
+            }
+          >
+            <CookingGuardView onGoHome={() => setActiveView('chat')} />
+          </Suspense>
+        ) : (
+          <ChatView onOpenCookingGuard={() => setActiveView('cooking')} />
+        )}
       </main>
 
       <SettingsDrawer />
@@ -76,7 +92,9 @@ const AppShell: React.FC = () => {
 export function App() {
   return (
     <AppProvider>
-      <AppShell />
+      <CookingGuardProvider>
+        <AppShell />
+      </CookingGuardProvider>
     </AppProvider>
   );
 }

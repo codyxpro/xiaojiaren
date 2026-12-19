@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useApp } from '../contexts/AppContext';
-import { ActivityHandling, EndSensitivity, GoogleGenAI, LiveServerMessage, Modality, StartSensitivity } from '@google/genai';
+import { ActivityHandling, EndSensitivity, GoogleGenAI, LiveServerMessage, Modality, StartSensitivity, Type } from '@google/genai';
+import { formatCountdown, useCookingGuard } from '../contexts/CookingGuardContext';
 import { createPcmBlob, base64ToBytes, decodePcm16Sync, downsampleBuffer, requestMicrophoneStream, connectSilentAudioSink } from '../utils/audioUtils';
 import { parseApiKeys, getLiveModelCandidates, isAudioConfigUnsupportedError } from '../utils/liveHelpers';
 import { UserLocation, TAIWAN_QUICK_LOCATIONS, loadUserLocation, saveUserLocation, detectCurrentLocation, applyManualLocation } from '../utils/locationUtils';
@@ -127,6 +128,11 @@ const buildSystemPrompt = (
 
     return `你是一位叫做「${cleanName}」的 AI 夥伴。你就像使用者最親近的家人一樣溫暖、真誠。${cleanName !== '小家人' ? `當使用者叫你「${cleanName}」時，請自然回應並以「${cleanName}」自稱。` : ''}
 
+## 內建「煮食看火守護」管家工具：
+- 你具備即時控制「煮食看火守護」的能力（啟動計時、查詢剩餘時間、延長分鐘數、確認關火解除）。
+- 當使用者提到煮湯、燉肉、燒開水、煎炒計時或查詢／延長／關火時，請優先呼叫對應工具（\`start_cooking_guard\`、\`get_cooking_guard_status\`、\`extend_cooking_guard\`、\`stop_cooking_guard\`）。
+- **安全原則**：若看火警報正在響起，解除前務必先問使用者「確定已經把瓦斯／爐火關掉了嗎？」，待使用者二次明確確認才解除！
+
 ## 目前時間：
 ${nowStr}
 
@@ -158,14 +164,72 @@ ${memorySection}${recentSessionSection}${personaSection}${locationSection}
 - 偶爾關心對方的狀態：「你今天還好嗎？」「記得休息喔～」${modeSection}`;
 };
 
+const COOKING_GUARD_TOOL_DECLARATIONS = [
+    {
+        name: 'start_cooking_guard',
+        description: '啟動煮食看火守護倒數計時與離家警示。當使用者說「幫我燉肉 20 分鐘」「顧一下燒開水」「開火計時 10 分鐘」時呼叫。',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                taskId: {
+                    type: Type.STRING,
+                    description: '任務類型：soup(煮湯/熱菜)、stew(燉煮/滷味)、boil(燒開水)、fry(煎煮/炒菜)',
+                },
+                taskLabel: {
+                    type: Type.STRING,
+                    description: '煮食項目名稱，例如：燉牛肉、煮開水、滷蛋',
+                },
+                minutes: {
+                    type: Type.NUMBER,
+                    description: '看火倒數分鐘數（1～180）',
+                },
+            },
+        },
+    },
+    {
+        name: 'get_cooking_guard_status',
+        description: '查詢目前煮食看火守護狀態與剩餘時間。當使用者問「還要煮多久」「看火還剩幾分鐘」時呼叫。',
+        parameters: { type: Type.OBJECT, properties: {} },
+    },
+    {
+        name: 'extend_cooking_guard',
+        description: '延長目前正在進行的煮食看火倒數分鐘數。當使用者說「再多燉 5 分鐘」「延長 10 分鐘」時呼叫。',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                addMinutes: {
+                    type: Type.NUMBER,
+                    description: '要延長的分鐘數（預設 5）',
+                },
+            },
+        },
+    },
+    {
+        name: 'stop_cooking_guard',
+        description: '解除煮食看火守護。當警報正在響時，必須先向使用者二次確認已關火才能將 confirmedEmergency 設為 true。',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                confirmedEmergency: {
+                    type: Type.BOOLEAN,
+                    description: '若警報響起中，是否已取得使用者明確二次確認關火',
+                },
+            },
+        },
+    },
+];
+
 const isMobileAudioEnv = (): boolean => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
     const ua = navigator.userAgent || '';
     return /iPhone|iPad|iPod|Android|Mobile/i.test(ua) || (window.matchMedia?.('(pointer: coarse)')?.matches ?? false);
 };
 
-const ChatView: React.FC = () => {
+const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCookingGuard }) => {
     const { settings, updateSettings, profiles, openSettingsDrawer, openOnboarding, openGuide, syncRevision, bumpSyncRevision } = useApp();
+    const cookingGuard = useCookingGuard();
+    const cookingGuardRef = useRef(cookingGuard);
+    cookingGuardRef.current = cookingGuard;
     const { requestWakeLock, releaseWakeLock } = useWakeLock();
     const [messages, setMessages] = useState<ChatMessage[]>(() => loadFamilyChatHistory());
     const [input, setInput] = useState('');
@@ -753,7 +817,12 @@ const ChatView: React.FC = () => {
                             };
                 }
                 if (useSearchTool) {
-                    config.tools = [{ googleSearch: {} }];
+                    config.tools = [
+                        { googleSearch: {} },
+                        { functionDeclarations: COOKING_GUARD_TOOL_DECLARATIONS },
+                    ];
+                } else {
+                    config.tools = [{ functionDeclarations: COOKING_GUARD_TOOL_DECLARATIONS }];
                 }
 
                 const sessionPromise = ai.live.connect({
@@ -831,7 +900,7 @@ const ChatView: React.FC = () => {
                                     return;
                                 }
                                 if (useSearchTool) {
-                                    console.warn(`[ChatLive] Retrying ${candidates[0]} without googleSearch tool for audio compatibility...`);
+                                    console.warn(`[ChatLive] Retrying ${candidates[0]} without googleSearch tool for audio/tool compatibility...`);
                                     void attemptConnect(kIdx, 0, false, true);
                                     return;
                                 }
@@ -1137,6 +1206,45 @@ const ChatView: React.FC = () => {
 
     const handleLiveMessage = useCallback((message: LiveServerMessage) => {
         if (!audioContextRef.current) return;
+
+        // C-Plan: Handle Gemini Live Function Calling for Cooking Guard
+        const toolCall = (message as any).toolCall;
+        if (toolCall && Array.isArray(toolCall.functionCalls) && toolCall.functionCalls.length > 0 && sessionRef.current) {
+            const responses = toolCall.functionCalls.map((fc: any) => {
+                const name = String(fc?.name || '');
+                const args = (fc?.args && typeof fc.args === 'object') ? fc.args : {};
+                let resultText = '';
+                const cg = cookingGuardRef.current;
+                if (name === 'start_cooking_guard') {
+                    resultText = cg.startGuardByTool({
+                        taskId: typeof args.taskId === 'string' ? args.taskId : undefined,
+                        taskLabel: typeof args.taskLabel === 'string' ? args.taskLabel : undefined,
+                        minutes: typeof args.minutes === 'number' ? args.minutes : undefined,
+                    });
+                } else if (name === 'get_cooking_guard_status') {
+                    const snap = cg.getStatusSnapshot();
+                    resultText = snap.isRunning
+                        ? `目前正在守護「${snap.taskLabel}」，剩餘 ${formatCountdown(snap.remainingSeconds)}，GPS 狀態：${snap.gpsStatus}${snap.alarmReason ? `，警報中(${snap.alarmReason})` : ''}。`
+                        : '目前沒有正在進行中的煮食看火守護。';
+                } else if (name === 'extend_cooking_guard') {
+                    resultText = cg.extendGuardByTool(typeof args.addMinutes === 'number' ? args.addMinutes : 5);
+                } else if (name === 'stop_cooking_guard') {
+                    resultText = cg.stopGuardByTool(args.confirmedEmergency === true);
+                } else {
+                    resultText = `未知工具：${name}`;
+                }
+                return {
+                    id: fc.id,
+                    name,
+                    response: { result: resultText },
+                };
+            });
+            try {
+                sessionRef.current.sendToolResponse({ functionResponses: responses });
+            } catch (e) {
+                console.warn('[ChatLive] sendToolResponse failed:', e);
+            }
+        }
 
         if ((message as any).goAway) {
             setMessages(prev => [...prev, {
@@ -1504,6 +1612,44 @@ const ChatView: React.FC = () => {
     const sendTextMessage = useCallback(async (text: string) => {
         if (!text.trim()) return;
 
+        // Instant local command handling for Cooking Guard in text chat (zero conflict with Google Search tool)
+        const trimmedText = text.trim();
+        if (!activeRef.current || !sessionRef.current) {
+            const cg = cookingGuardRef.current;
+            const startMatch = trimmedText.match(/(?:幫我|幫忙|請)?(?:看火|顧火|燉|煮|滷|燒開水|煎|炒)([^\d]{0,8}?)\s*(\d{1,3})\s*(?:分鐘|分)/);
+            const extendMatch = trimmedText.match(/(?:看火|火|鍋)?(?:延長|再煮|再燉|多煮|加時)\s*(\d{1,3})\s*(?:分鐘|分)/);
+            const statusMatch = /(?:看火|煮|燉).{0,6}(?:多久|幾分鐘|剩多少|狀態)/.test(trimmedText);
+            const stopMatch = /^(?:我)?(?:已經|已)?關火(?:了|囉|啦)?[！!。.]?$/.test(trimmedText) || /解除看火/.test(trimmedText);
+
+            let toolReply: string | null = null;
+            if (startMatch) {
+                const mins = Number(startMatch[2]);
+                const rawLabel = trimmedText.replace(/(?:幫我|幫忙|請|看火|顧火|\d+\s*(?:分鐘|分)|[，,。!！])/g, '').trim();
+                toolReply = `🔥 ${cg.startGuardByTool({ taskLabel: rawLabel || undefined, minutes: mins })} 畫面頂部可隨時查看倒數喔！`;
+            } else if (extendMatch) {
+                toolReply = `⏱️ ${cg.extendGuardByTool(Number(extendMatch[1]))}`;
+            } else if (statusMatch) {
+                const snap = cg.getStatusSnapshot();
+                toolReply = snap.isRunning
+                    ? `🔥 目前正在守護「${snap.taskLabel}」，還剩下 **${formatCountdown(snap.remainingSeconds)}**（已進行 ${formatCountdown(snap.elapsedSeconds)}）。`
+                    : '目前沒有正在進行中的煮食看火守護喔，需要幫你開始計時可以說「幫我燉湯 15 分鐘」或點上方「🔥 看火」！';
+            } else if (stopMatch) {
+                toolReply = cg.alarmReason
+                    ? `🚨 目前看火警報正在響起（${cg.alarmReason}），為了安全防誤關，請直接點畫面上紅色的「我已關火・解除守護」按鈕確認！`
+                    : `✅ ${cg.stopGuardByTool(false)}`;
+            }
+
+            if (toolReply) {
+                setInput('');
+                setMessages(prev => [
+                    ...prev,
+                    { id: Date.now().toString(), role: 'user', text: trimmedText, timestamp: Date.now() },
+                    { id: (Date.now() + 1).toString(), role: 'ai', text: toolReply!, timestamp: Date.now() },
+                ]);
+                return;
+            }
+        }
+
         // If not connected, start connection first and show message
         if (!activeRef.current || !sessionRef.current) {
             // Add as a pending user message and start connection
@@ -1660,6 +1806,24 @@ const ChatView: React.FC = () => {
                         </div>
                     </button>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+                        {/* Cooking Guard Button */}
+                        {onOpenCookingGuard && (
+                            <button
+                                type="button"
+                                onClick={onOpenCookingGuard}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all ${
+                                    cookingGuard.alarmReason
+                                        ? 'bg-red-600 text-white border border-red-400 animate-pulse font-bold'
+                                        : cookingGuard.isRunning
+                                            ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/50'
+                                            : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'
+                                }`}
+                                title="開啟獨立的煮食看火守護（六語系・家人錄音・感測器預留）"
+                            >
+                                <span>🔥</span>
+                                <span>{cookingGuard.isRunning ? formatCountdown(cookingGuard.remainingSeconds) : '看火'}</span>
+                            </button>
+                        )}
                         {/* Memory Button */}
                         <button
                             onClick={() => {
@@ -1767,6 +1931,49 @@ const ChatView: React.FC = () => {
                         )}
                     </div>
                 </div>
+
+                {/* Persistent Cooking Guard Status Bar when active in background */}
+                {cookingGuard.isRunning && (
+                    <div className="mt-2.5 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/45 flex flex-wrap items-center justify-between gap-2 text-xs animate-fade-in">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <span className="animate-pulse">🔥</span>
+                            <span className="font-bold text-content truncate">
+                                {cookingGuard.activeTask.label}
+                            </span>
+                            <span className="font-mono font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
+                                {formatCountdown(cookingGuard.remainingSeconds)}
+                            </span>
+                            <span className="hidden sm:inline text-[11px] text-zinc-600 dark:text-zinc-400">
+                                {cookingGuard.gpsStatus === 'active' ? '· GPS 守護中' : ''}
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => cookingGuard.handleExtendMinutes(5)}
+                                className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 font-semibold text-amber-800 dark:text-amber-200"
+                            >
+                                +5分
+                            </button>
+                            <button
+                                type="button"
+                                onClick={cookingGuard.handleConfirmStoveOff}
+                                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
+                            >
+                                ✅ 已關火
+                            </button>
+                            {onOpenCookingGuard && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenCookingGuard}
+                                    className="px-2 py-1 rounded-lg bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content font-medium"
+                                >
+                                    開啟 →
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                )}
 
                 {/* Memory Feedback Toast */}
                 {memoryNotice && (

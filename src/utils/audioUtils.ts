@@ -153,3 +153,26 @@ export function downsampleBuffer(buffer: Float32Array, inputSampleRate: number, 
   }
   return result;
 }
+
+/**
+ * Decodes raw little-endian PCM-16 audio bytes into an AudioBuffer asynchronously
+ * (used by Cooking Guard cached Gemini voice clips).
+ */
+export async function decodeAudioData(
+  data: Uint8Array,
+  ctx: AudioContext,
+  sampleRate = 24000,
+  numChannels = 1
+): Promise<AudioBuffer> {
+  const usable = data.byteLength - (data.byteLength % 2);
+  const dataInt16 = new Int16Array(data.buffer, data.byteOffset, usable / 2);
+  const frameCount = Math.floor(dataInt16.length / numChannels);
+  const buffer = ctx.createBuffer(numChannels, Math.max(1, frameCount), sampleRate);
+  for (let channel = 0; channel < numChannels; channel++) {
+    const channelData = buffer.getChannelData(channel);
+    for (let i = 0; i < frameCount; i++) {
+      channelData[i] = dataInt16[i * numChannels + channel] / 32768.0;
+    }
+  }
+  return buffer;
+}

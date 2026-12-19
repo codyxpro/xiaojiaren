@@ -209,6 +209,8 @@ export function saveTranslatorVoice(voiceName: string): void {
     }
 }
 
+export const DEFAULT_COOKING_GUARD_VOICE = 'Sulafat';
+
 export function loadCookingGuardVoice(): string {
     try {
         const saved = localStorage.getItem(COOKING_GUARD_VOICE_KEY);
@@ -216,7 +218,7 @@ export function loadCookingGuardVoice(): string {
     } catch {
         // Ignore
     }
-    return '';
+    return DEFAULT_COOKING_GUARD_VOICE;
 }
 
 export function saveCookingGuardVoice(voiceName: string): void {
