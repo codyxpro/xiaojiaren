@@ -472,11 +472,17 @@ const SettingsDrawer: React.FC = () => {
                 <span className="text-xs font-bold text-content block">🎨 外觀與名稱設定</span>
 
                 <div className="space-y-1">
-                  <span className="text-xs text-zinc-600 dark:text-zinc-400 block">應用程式名稱</span>
+                  <span className="text-xs text-zinc-600 dark:text-zinc-400 block">小家人暱稱／應用程式名稱（AI 會以此自稱）</span>
                   <input
                     type="text"
                     value={settings.appName}
-                    onChange={(e) => updateSettings({ appName: e.target.value || '小家人' })}
+                    onChange={(e) => updateSettings({ appName: e.target.value })}
+                    onBlur={() => {
+                      if (!settings.appName.trim()) {
+                        updateSettings({ appName: '小家人' });
+                      }
+                    }}
+                    placeholder="預設：小家人（例：小寶、阿福、小管家）"
                     className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-content focus:border-primary outline-none"
                   />
                 </div>

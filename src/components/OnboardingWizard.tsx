@@ -42,8 +42,9 @@ const OnboardingWizard: React.FC = () => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
 
-  // Step 1: Nickname
+  // Step 1: Nicknames (user + AI)
   const [nickname, setNickname] = useState('');
+  const [assistantNickname, setAssistantNickname] = useState('小家人');
 
   // Step 2: API Key
   const [apiKeyInput, setApiKeyInput] = useState('');
@@ -91,6 +92,7 @@ const OnboardingWizard: React.FC = () => {
     if (isOnboardingOpen) {
       const mem = loadFamilyMemory();
       setNickname(mem.userNickname || '');
+      setAssistantNickname(settings.appName || '小家人');
       setApiKeyInput(settings.apiKeys.gemini || '');
       setVoiceConfig(loadXiaoJiaRenVoiceConfig());
       setLocation(loadUserLocation());
@@ -118,7 +120,10 @@ const OnboardingWizard: React.FC = () => {
   const persistCurrentData = () => {
     const mem = loadFamilyMemory();
     saveFamilyMemory({ ...mem, userNickname: nickname.trim() });
-    updateSettings({ apiKeys: { ...settings.apiKeys, gemini: apiKeyInput.trim() } });
+    updateSettings({
+      appName: assistantNickname.trim() || '小家人',
+      apiKeys: { ...settings.apiKeys, gemini: apiKeyInput.trim() },
+    });
     saveXiaoJiaRenVoiceConfig(voiceConfig);
     bumpSyncRevision();
   };
@@ -142,6 +147,7 @@ const OnboardingWizard: React.FC = () => {
     if (step === 0) {
       const mem = loadFamilyMemory();
       saveFamilyMemory({ ...mem, userNickname: nickname.trim() });
+      updateSettings({ appName: assistantNickname.trim() || '小家人' });
       bumpSyncRevision();
     } else if (step === 1) {
       updateSettings({ apiKeys: { ...settings.apiKeys, gemini: apiKeyInput.trim() } });
@@ -359,19 +365,34 @@ const OnboardingWizard: React.FC = () => {
               ))}
             </div>
 
-            <div className="space-y-1.5 pt-1">
-              <label htmlFor="wizard-nickname" className="text-xs font-semibold text-content block">
-                你希望小家人怎麼稱呼你？（選填）
-              </label>
-              <input
-                id="wizard-nickname"
-                type="text"
-                autoFocus
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                placeholder="例如：老爸、媽媽、阿明、Jerry"
-                className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-content focus:border-primary outline-none"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="space-y-1.5">
+                <label htmlFor="wizard-assistant-name" className="text-xs font-semibold text-content block">
+                  你想叫小家人什麼暱稱？（AI 名字）
+                </label>
+                <input
+                  id="wizard-assistant-name"
+                  type="text"
+                  autoFocus
+                  value={assistantNickname}
+                  onChange={(e) => setAssistantNickname(e.target.value)}
+                  placeholder="預設：小家人（例：小寶、阿福）"
+                  className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-content focus:border-primary outline-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="wizard-nickname" className="text-xs font-semibold text-content block">
+                  希望{assistantNickname.trim() || '小家人'}怎麼稱呼你？（選填）
+                </label>
+                <input
+                  id="wizard-nickname"
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  placeholder="例如：老爸、媽媽、Jerry"
+                  className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-content focus:border-primary outline-none"
+                />
+              </div>
             </div>
 
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-200 leading-relaxed">
@@ -540,9 +561,13 @@ const OnboardingWizard: React.FC = () => {
                 </div>
                 <input
                   type="checkbox"
-                  checked={voiceConfig.turnDetectMode === 'manual'}
+                  checked={(voiceConfig.turnDetectMode ?? 'manual') === 'manual'}
                   onChange={(e) =>
-                    setVoiceConfig((prev) => ({ ...prev, turnDetectMode: e.target.checked ? 'manual' : 'auto' }))
+                    setVoiceConfig((prev) => ({
+                      ...prev,
+                      turnDetectMode: e.target.checked ? 'manual' : 'auto',
+                      turnDetectDefaultV2: true,
+                    }))
                   }
                   className="w-4 h-4 accent-purple-600 cursor-pointer"
                 />
@@ -689,7 +714,7 @@ const OnboardingWizard: React.FC = () => {
                 <div className="p-2 rounded-lg bg-background/70">
                   <span className="text-zinc-500 block text-[11px]">對話偵測</span>
                   <span className="font-semibold text-content truncate block">
-                    {voiceConfig.turnDetectMode === 'manual' ? '✋ 長話專講' : '🎙️ 自動聽說完'}
+                    {(voiceConfig.turnDetectMode ?? 'manual') === 'manual' ? '✋ 長話專講' : '🎙️ 自動聽說完'}
                   </span>
                 </div>
               </div>
