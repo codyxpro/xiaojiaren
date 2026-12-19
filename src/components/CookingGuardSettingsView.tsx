@@ -50,6 +50,8 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
     setMovementDistanceMeters,
     enableVoiceDismiss,
     setEnableVoiceDismiss,
+    autoDimDelaySeconds,
+    setAutoDimDelaySeconds,
     voiceSupported,
     customVoices,
     saveCustomVoiceSlot,
@@ -419,14 +421,28 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
               />
             </label>
             {enableMidwayReminder && (
-              <div className="flex items-center gap-2 text-xs pl-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs pl-2">
+                {[1, 2, 3, 5, 10].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMidwayMinutes(m)}
+                    className={`px-2.5 py-1 rounded-lg text-xs border font-semibold transition-colors ${
+                      midwayMinutes === m
+                        ? 'bg-amber-500/20 border-amber-500 text-content'
+                        : 'bg-background border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:border-amber-500/40'
+                    }`}
+                  >
+                    {m} {t.minutesUnit}
+                  </button>
+                ))}
                 <input
                   type="number"
                   min={1}
-                  max={179}
+                  max={60}
                   value={midwayMinutes}
                   onChange={(e) => setMidwayMinutes(Number(e.target.value) || 1)}
-                  className="w-16 bg-background border border-zinc-300 dark:border-zinc-700 rounded-lg px-2 py-1 text-center font-mono"
+                  className="w-16 bg-background border border-zinc-300 dark:border-zinc-700 rounded-lg px-2 py-1 text-center font-mono text-content outline-none focus:border-amber-500"
                 />
                 <span className="text-zinc-500">{t.minutesUnit}</span>
               </div>
@@ -472,6 +488,27 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
                 className="w-4 h-4 accent-amber-500 cursor-pointer disabled:opacity-40"
               />
             </label>
+
+            {/* Auto Power-Save Screen Dim Delay */}
+            <div className="pt-2.5 border-t border-zinc-200/80 dark:border-zinc-800 space-y-2">
+              <span className="text-xs font-semibold text-content block">🌙 {t.settings.autoDimTitle}</span>
+              <div className="grid grid-cols-5 gap-1.5">
+                {([5, 10, 30, 60, 0] as const).map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => setAutoDimDelaySeconds(sec)}
+                    className={`py-2 px-1 rounded-xl text-xs font-bold border transition-colors ${
+                      autoDimDelaySeconds === sec
+                        ? 'bg-amber-500/20 border-amber-500 text-content'
+                        : 'bg-background border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:border-amber-500/40'
+                    }`}
+                  >
+                    {sec === 0 ? t.settings.autoDimOff : t.settings.autoDimSec(sec)}
+                  </button>
+                ))}
+              </div>
+            </div>
           </section>
 
           {/* 7. Reserved Kitchen Hardware Sensor Bridge (hidden until hardware is ready) */}

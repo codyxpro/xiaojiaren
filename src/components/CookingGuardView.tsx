@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { formatCountdown, useCookingGuard } from '../contexts/CookingGuardContext';
 import { COOKING_LANGUAGES } from '../utils/cookingGuardI18n';
 import CookingGuardSettingsView from './CookingGuardSettingsView';
@@ -20,6 +20,8 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
     setTargetMinutes,
     enableMidwayReminder,
     midwayMinutes,
+    autoDimDelaySeconds,
+    alarmReason,
     gpsStatus,
     gpsStatusText,
     voiceStatusText,
@@ -37,6 +39,29 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
   } = useCookingGuard();
 
   const [viewMode, setViewMode] = useState<'main' | 'settings'>('main');
+
+  // Auto power-save screen dim timer while actively guarding on this screen
+  useEffect(() => {
+    if (!isRunning || viewMode !== 'main' || isDimmed || alarmReason || autoDimDelaySeconds <= 0) {
+      return;
+    }
+
+    let timerId = 0;
+    const scheduleDim = () => {
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => {
+        setIsDimmed(true);
+      }, autoDimDelaySeconds * 1000);
+    };
+
+    scheduleDim();
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'touchstart', 'keydown'];
+    events.forEach((evt) => window.addEventListener(evt, scheduleDim, { passive: true }));
+    return () => {
+      window.clearTimeout(timerId);
+      events.forEach((evt) => window.removeEventListener(evt, scheduleDim));
+    };
+  }, [isRunning, viewMode, isDimmed, alarmReason, autoDimDelaySeconds, setIsDimmed]);
 
   if (viewMode === 'settings') {
     return (
@@ -302,7 +327,7 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                 onClick={() => setIsDimmed(true)}
                 className="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
               >
-                🌙 {t.dimModeBtn}
+                🌙 {t.dimModeBtn}{autoDimDelaySeconds > 0 ? `（${t.settings.autoDimSec(autoDimDelaySeconds)}）` : ''}
               </button>
             </section>
           )}

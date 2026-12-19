@@ -48,6 +48,7 @@ const CG_MIDWAY_KEY = 'cooking_guard_midway_enabled_v1';
 const CG_MIDWAY_MINS_KEY = 'cooking_guard_midway_mins_v1';
 const CG_DISTANCE_KEY = 'cooking_guard_distance_m_v1';
 const CG_VOICE_DISMISS_KEY = 'cooking_guard_voice_dismiss_v1';
+const CG_AUTO_DIM_DELAY_KEY = 'cooking_guard_auto_dim_delay_v1';
 const CG_CALLER_NAME_KEY = 'cooking_guard_caller_name_v1';
 const CG_PRESETS_KEY = 'cooking_guard_presets_v1';
 const CG_LANG_KEY = 'cooking_guard_language_v1';
@@ -188,6 +189,8 @@ interface CookingGuardContextValue {
   setMovementDistanceMeters: (m: MovementSensitivityMeters) => void;
   enableVoiceDismiss: boolean;
   setEnableVoiceDismiss: (v: boolean) => void;
+  autoDimDelaySeconds: number;
+  setAutoDimDelaySeconds: (sec: number) => void;
   voiceSupported: boolean;
 
   // Custom Family Recordings (IndexedDB)
@@ -256,13 +259,14 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
   });
   const [targetMinutes, setTargetMinutesState] = useState<number>(() => loadNum(CG_MINS_KEY, 10, 1, 180));
   const [enableMidwayReminder, setEnableMidwayState] = useState<boolean>(() => loadBool(CG_MIDWAY_KEY, true));
-  const [midwayMinutes, setMidwayMinutesState] = useState<number>(() => loadNum(CG_MIDWAY_MINS_KEY, 5, 1, 179));
+  const [midwayMinutes, setMidwayMinutesState] = useState<number>(() => loadNum(CG_MIDWAY_MINS_KEY, 1, 1, 60));
   const [enableMovementGuard, setEnableMovementState] = useState<boolean>(() => loadBool(CG_MOVEMENT_KEY, true));
   const [movementDistanceMeters, setMovementDistanceState] = useState<MovementSensitivityMeters>(() => {
     const raw = loadNum(CG_DISTANCE_KEY, 80, 50, 150);
     return raw === 50 || raw === 150 ? raw : 80;
   });
   const [enableVoiceDismiss, setEnableVoiceDismissState] = useState<boolean>(() => loadBool(CG_VOICE_DISMISS_KEY, true));
+  const [autoDimDelaySeconds, setAutoDimDelayState] = useState<number>(() => loadNum(CG_AUTO_DIM_DELAY_KEY, 10, 0, 120));
 
   // Custom Voices (IndexedDB)
   const [customVoices, setCustomVoices] = useState<Partial<Record<CustomVoiceSlot, CustomVoiceMeta>>>({});
@@ -290,7 +294,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
   // Refs
   const startTimeRef = useRef<number>(0);
   const targetMinutesRef = useRef<number>(targetMinutes);
-  const midwayTriggeredRef = useRef<boolean>(false);
+  const lastMidwayAtRef = useRef<number>(0);
   const alarmIntervalRef = useRef<number | null>(null);
   const gpsWatchIdRef = useRef<number | null>(null);
   const homeCoordsRef = useRef<{ lat: number; lon: number } | null>(null);
@@ -393,7 +397,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     try { localStorage.setItem(CG_MIDWAY_KEY, String(v)); } catch {}
   }, []);
   const setMidwayMinutes = useCallback((m: number) => {
-    const clamped = Math.max(1, Math.min(179, Math.round(m)));
+    const clamped = Math.max(1, Math.min(60, Math.round(m)));
     setMidwayMinutesState(clamped);
     try { localStorage.setItem(CG_MIDWAY_MINS_KEY, String(clamped)); } catch {}
   }, []);
@@ -408,6 +412,11 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const setEnableVoiceDismiss = useCallback((v: boolean) => {
     setEnableVoiceDismissState(v);
     try { localStorage.setItem(CG_VOICE_DISMISS_KEY, String(v)); } catch {}
+  }, []);
+  const setAutoDimDelaySeconds = useCallback((sec: number) => {
+    const clamped = Math.max(0, Math.min(120, Math.round(sec)));
+    setAutoDimDelayState(clamped);
+    try { localStorage.setItem(CG_AUTO_DIM_DELAY_KEY, String(clamped)); } catch {}
   }, []);
   const updateSensorConfig = useCallback((patch: Partial<KitchenSensorConfig>) => {
     setSensorConfig((prev) => {
@@ -648,7 +657,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setIsDimmed(false);
     setGpsStatus('off');
     setGpsStatusText(t.gpsOff);
-    midwayTriggeredRef.current = false;
+    lastMidwayAtRef.current = 0;
     releaseWakeLock();
     if (wasActive) {
       setCompletionMessage(t.doneMessage);
@@ -671,9 +680,10 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setTargetMinutesState(mins);
     targetMinutesRef.current = mins;
     setActiveTaskLabelOverride(override?.taskLabel?.trim() || null);
-    startTimeRef.current = Date.now();
+    const now = Date.now();
+    startTimeRef.current = now;
     setElapsedSeconds(0);
-    midwayTriggeredRef.current = false;
+    lastMidwayAtRef.current = now;
     setIsRunning(true);
     getAudioCtx();
     void requestWakeLock();
@@ -735,29 +745,31 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [isTestingVoice, callerName, playAlertSequence, t]);
 
-  // Countdown tick
+  // Countdown tick (repeats midway check-in every `midwayMinutes` minutes)
   useEffect(() => {
     if (!isRunning) return;
     const id = window.setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      const now = Date.now();
+      const elapsed = Math.floor((now - startTimeRef.current) / 1000);
       setElapsedSeconds(elapsed);
       const totalSec = targetMinutesRef.current * 60;
       const leftSec = totalSec - elapsed;
 
-      if (
-        enableMidwayReminder &&
-        !midwayTriggeredRef.current &&
-        targetMinutesRef.current > midwayMinutes &&
-        leftSec <= midwayMinutes * 60 &&
-        leftSec > 5
-      ) {
-        midwayTriggeredRef.current = true;
-        const caller = callerName.trim() || '';
-        void playAlertSequence('midway', t.scripts.midway(caller, activeTaskLabelRef.current, midwayMinutes), true);
-      }
-
       if (leftSec <= 0 && !alarmReasonRef.current) {
         triggerAlarm('timeout');
+        return;
+      }
+
+      if (
+        enableMidwayReminder &&
+        !alarmReasonRef.current &&
+        leftSec > 10 &&
+        now - lastMidwayAtRef.current >= midwayMinutes * 60 * 1000
+      ) {
+        lastMidwayAtRef.current = now;
+        const caller = callerName.trim() || '';
+        const elapsedMins = Math.max(1, Math.round(elapsed / 60));
+        void playAlertSequence('midway', t.scripts.midway(caller, activeTaskLabelRef.current, elapsedMins), true);
       }
     }, 1000);
     return () => window.clearInterval(id);
@@ -979,6 +991,8 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setMovementDistanceMeters,
     enableVoiceDismiss,
     setEnableVoiceDismiss,
+    autoDimDelaySeconds,
+    setAutoDimDelaySeconds,
     voiceSupported,
     customVoices,
     saveCustomVoiceSlot,
