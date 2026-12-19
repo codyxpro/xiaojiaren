@@ -77,6 +77,7 @@ export const buildGoogleImageSearchUrl = (query: string): string =>
 
 /**
  * Extracts unique Taiwanese postal/street addresses from AI reply text.
+ * Handles spaces inserted by streaming CJK/OpenCC output (e.g. "新北市 板橋區 文化路 188 號").
  * Zero API cost — runs locally and never alters stored conversation text.
  */
 export const extractTaiwanAddresses = (text: string, maxItems = 4): string[] => {
@@ -85,7 +86,7 @@ export const extractTaiwanAddresses = (text: string, maxItems = 4): string[] => 
   const cityPattern =
     '(?:台|臺)(?:北|中|南|東)|新北|桃園|新竹|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|澎湖|金門|連江';
   const regex = new RegExp(
-    `(?:(?:${cityPattern})(?:市|縣))?[^\\s，,。；;：:「」『』（）()、！？!?\\n\\r]{1,6}(?:區|鄉|鎮|市)[^\\s，,。；;：:「」『』（）()、！？!?\\n\\r]{1,18}(?:路|街|大道)(?:[一二三四五六七八九十\\d]+段)?(?:\\d+巷)?(?:\\d+弄)?\\d+(?:之\\d+|-\\d+)?號`,
+    `(?:(?:${cityPattern})\\s*(?:市|縣)\\s*)?[^\\s，,。；;：:「」『』（）()、！？!?\\n\\r]{1,5}\\s*(?:區|鄉|鎮|市)\\s*[^\\s，,。；;：:「」『』（）()、！？!?\\n\\r]{1,18}(?:路|街|大道)\\s*(?:[一二三四五六七八九十\\d]+\\s*段\\s*)?(?:\\d+\\s*巷\\s*)?(?:\\d+\\s*弄\\s*)?\\d+(?:\\s*(?:之|-)\\s*\\d+)?\\s*號`,
     'g'
   );
 
@@ -93,9 +94,13 @@ export const extractTaiwanAddresses = (text: string, maxItems = 4): string[] => 
   const results: string[] = [];
   let match: RegExpExecArray | null;
   while ((match = regex.exec(clean)) !== null) {
-    const addr = match[0].trim().replace(/^地址[:：]?\s*/, '');
+    // Remove stray spaces between Chinese characters & numbers inserted by streaming transcripts
+    const addr = match[0]
+      .replace(/^(?:地址|位於|位置|地點)(?:是|在|為)?[:：]?\s*/, '')
+      .replace(/^(?:是|在|為)\s*/, '')
+      .replace(/\s+/g, '')
+      .trim();
     if (addr.length < 6) continue;
-    // Skip if already covered as a substring of a longer match or vice-versa
     if (seen.has(addr)) continue;
     const isDup = results.some((r) => r.includes(addr) || addr.includes(r));
     if (isDup) continue;
