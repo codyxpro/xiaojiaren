@@ -3,7 +3,6 @@ import { useApp } from '../contexts/AppContext';
 import { formatCountdown, useCookingGuard } from '../contexts/CookingGuardContext';
 import { COOKING_LANGUAGES, type CookingLanguage } from '../utils/cookingGuardI18n';
 import CookingGuardSettingsView from './CookingGuardSettingsView';
-import CookingFlameAnimation from './CookingFlameAnimation';
 import CookingSceneBanner from './CookingSceneBanner';
 
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
@@ -45,27 +44,39 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
   } = useCookingGuard();
 
   const [viewMode, setViewMode] = useState<'main' | 'settings'>('main');
+  const [dimSecondsLeft, setDimSecondsLeft] = useState<number | null>(null);
 
-  // Auto power-save screen dim timer while actively guarding on this screen
+  // Auto power-save screen dim timer: lowers brightness to 30% after inactivity while guarding
   useEffect(() => {
     if (!isRunning || viewMode !== 'main' || isDimmed || alarmReason || autoDimDelaySeconds <= 0) {
+      setDimSecondsLeft(null);
       return;
     }
 
-    let timerId = 0;
-    const scheduleDim = () => {
-      window.clearTimeout(timerId);
-      timerId = window.setTimeout(() => {
-        setIsDimmed(true);
-      }, autoDimDelaySeconds * 1000);
+    let deadline = Date.now() + autoDimDelaySeconds * 1000;
+    setDimSecondsLeft(autoDimDelaySeconds);
+
+    const resetTimer = () => {
+      deadline = Date.now() + autoDimDelaySeconds * 1000;
+      setDimSecondsLeft(autoDimDelaySeconds);
     };
 
-    scheduleDim();
+    const tickId = window.setInterval(() => {
+      const left = Math.ceil((deadline - Date.now()) / 1000);
+      if (left <= 0) {
+        window.clearInterval(tickId);
+        setDimSecondsLeft(0);
+        setIsDimmed(true);
+      } else {
+        setDimSecondsLeft(left);
+      }
+    }, 500);
+
     const events: Array<keyof WindowEventMap> = ['pointerdown', 'touchstart', 'keydown'];
-    events.forEach((evt) => window.addEventListener(evt, scheduleDim, { passive: true }));
+    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
     return () => {
-      window.clearTimeout(timerId);
-      events.forEach((evt) => window.removeEventListener(evt, scheduleDim));
+      window.clearInterval(tickId);
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
     };
   }, [isRunning, viewMode, isDimmed, alarmReason, autoDimDelaySeconds, setIsDimmed]);
 
@@ -81,28 +92,30 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
   const totalSec = Math.max(60, targetMinutes * 60);
   const progress = isRunning ? Math.min(100, Math.max(0, Math.round((remainingSeconds / totalSec) * 100))) : 100;
 
+  const isScreenDimmed = isDimmed && isRunning && !alarmReason;
+
   return (
-    <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-background text-content relative">
-      {/* Screen Dim Power-Save Overlay */}
-      {isDimmed && isRunning && (
+    <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-black relative">
+      {/* Transparent tap-to-wake overlay & subtle indicator when dimmed to 30% brightness */}
+      {isScreenDimmed && (
         <button
           type="button"
           onClick={() => setIsDimmed(false)}
-          className="fixed inset-0 z-[90] bg-black/95 flex flex-col items-center justify-center gap-4 text-zinc-400 p-6"
+          aria-label={t.dimWakeHint}
+          className="fixed inset-0 z-[90] bg-black/15 flex flex-col items-center justify-end pb-[max(2rem,env(safe-area-inset-bottom))] px-6 cursor-pointer"
         >
-          <CookingFlameAnimation
-            size="md"
-            active
-            urgent={remainingSeconds <= 60}
-            progressPercent={progress}
-          />
-          <p className={`text-5xl font-mono font-bold tabular-nums ${remainingSeconds <= 60 ? 'text-red-400' : 'text-amber-400/85'}`}>
-            {formatCountdown(remainingSeconds)}
-          </p>
-          <p className="text-sm">{activeTask.icon} {activeTask.label}</p>
-          <p className="text-xs text-zinc-500 mt-4">{t.dimWakeHint}</p>
+          <span className="px-4 py-2 rounded-full bg-black/75 border border-white/20 text-white/85 text-xs font-medium backdrop-blur-sm shadow-lg">
+            🌙 省電暗屏中（亮度 30%）· {t.dimWakeHint}
+          </span>
         </button>
       )}
+
+      {/* Smooth 30% brightness wrapper keeping live countdown & animated flame visible */}
+      <div
+        className={`flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-background text-content transition-[filter] duration-700 ${
+          isScreenDimmed ? 'brightness-[0.30]' : 'brightness-100'
+        }`}
+      >
 
       {/* Top Header */}
       <header className="shrink-0 px-3.5 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:pb-3 border-b border-zinc-200 dark:border-zinc-800 bg-surface/90 backdrop-blur-md flex items-center justify-between gap-2">
@@ -371,7 +384,10 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                 onClick={() => setIsDimmed(true)}
                 className="px-4 py-1.5 rounded-xl text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
               >
-                🌙 {t.dimModeBtn}{autoDimDelaySeconds > 0 ? `（${t.settings.autoDimSec(autoDimDelaySeconds)}）` : ''}
+                🌙 {t.dimModeBtn}
+                {autoDimDelaySeconds > 0
+                  ? `（${dimSecondsLeft !== null ? `${dimSecondsLeft} 秒後降至 30%` : `${t.settings.autoDimSec(autoDimDelaySeconds)}後降至 30%`}）`
+                  : '（30% 亮度）'}
               </button>
 
               {/* Desktop inline running controls aligned cleanly inside the card */}
@@ -458,6 +474,7 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
           </p>
         </div>
       </footer>
+      </div>
     </div>
   );
 };
