@@ -1867,7 +1867,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
 
             {/* Header */}
             <div className="shrink-0 px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 border-b border-zinc-200 dark:border-zinc-800/70 z-10 bg-surface/85 backdrop-blur-md">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <button
                         type="button"
                         onClick={() => {
@@ -1878,28 +1878,28 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 chatContainerRef.current.scrollTo({ top: chatContainerRef.current.scrollHeight, behavior: 'smooth' });
                             }
                         }}
-                        className="flex items-center gap-2.5 min-w-0 text-left rounded-xl p-0.5 -m-0.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors"
+                        className="flex items-center gap-2.5 min-w-0 shrink-0 text-left rounded-xl p-0.5 -m-0.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors"
                         title="回到首頁對話畫面"
                         aria-label="回到首頁"
                     >
-                        <div className={`w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg text-lg shrink-0 ${isActive ? 'shadow-purple-500/50 animate-pulse' : 'shadow-purple-500/30'}`}>
+                        <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg text-lg shrink-0 ${isActive ? 'shadow-purple-500/50 animate-pulse' : 'shadow-purple-500/30'}`}>
                             🏠
                         </div>
                         <div className="min-w-0">
-                            <h2 className="text-base font-bold text-content truncate">{settings.appName || '小家人'}</h2>
+                            <h2 className="text-base font-bold text-content truncate leading-tight">{settings.appName || '小家人'}</h2>
                             <p className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5 truncate">
                                 <span className={`w-2 h-2 rounded-full inline-block shrink-0 ${isConnected ? 'bg-green-500' : isConnecting ? 'bg-amber-400 animate-pulse' : 'bg-zinc-500 dark:bg-zinc-400'}`}></span>
                                 {isConnected ? '🎙️ 語音對話中...' : isConnecting ? '🔄 連線中...' : '點擊麥克風開始語音聊天 💜'}
                             </p>
                         </div>
                     </button>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+                    <div className="flex items-center gap-1.5 overflow-x-auto sm:overflow-visible sm:flex-wrap sm:justify-end min-w-0 pb-0.5 sm:pb-0 custom-scrollbar">
                         {/* Cooking Guard Button */}
                         {onOpenCookingGuard && (
                             <button
                                 type="button"
                                 onClick={onOpenCookingGuard}
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all ${
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
                                     cookingGuard.alarmReason
                                         ? 'bg-red-600 text-white border border-red-400 animate-pulse font-bold'
                                         : cookingGuard.isRunning
@@ -1919,7 +1919,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 setShowLocationPanel(false);
                                 setShowVoicePanel(false);
                             }}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all ${
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
                                 showMemoryPanel
                                     ? 'bg-purple-500/20 text-purple-800 dark:text-purple-200 border border-purple-500/40'
                                     : (memoryStore.memories.length > 0 || memoryStore.userNickname || memoryStore.attachedProfileIds.length > 0)
@@ -1946,7 +1946,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     setManualLocationInput(userLocation.label);
                                 }
                             }}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all max-w-[140px] ${
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all max-w-[140px] ${
                                 userLocation
                                     ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25'
                                     : showLocationPanel
@@ -1965,7 +1965,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 setShowLocationPanel(false);
                                 setShowMemoryPanel(false);
                             }}
-                            className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all ${showVoicePanel ? 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/40' : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'}`}
+                            className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${showVoicePanel ? 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/40' : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'}`}
                             title="小家人聲音、性格與防打斷設定"
                             aria-label="語音與性格設定"
                         >
@@ -1976,7 +1976,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         <button
                             type="button"
                             onClick={() => openGuide('overview')}
-                            className="px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content"
+                            className="px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content"
                             title="開啟圖文並茂操作說明與常見問題"
                             aria-label="操作說明"
                         >
@@ -1987,7 +1987,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         <button
                             type="button"
                             onClick={() => openSettingsDrawer('settings')}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all ${
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
                                 !settings.apiKeys.gemini.trim()
                                     ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/50 animate-pulse'
                                     : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'
@@ -2011,7 +2011,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     saveFamilyChatHistory([]);
                                     setShowSuggestions(true);
                                 }}
-                                className="px-2.5 py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content transition-colors"
+                                className="px-2.5 py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content shrink-0 whitespace-nowrap transition-colors"
                                 title="清空目前對話畫面（已啟用自動記憶時會保留重點與前情摘要）"
                             >
                                 🔄 新對話
