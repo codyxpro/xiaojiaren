@@ -6,6 +6,18 @@ import { isVoiceDismissCommandForLang } from '../utils/cookingGuardI18n';
 import { createPcmBlob, base64ToBytes, decodePcm16Sync, downsampleBuffer, requestMicrophoneStream, connectSilentAudioSink } from '../utils/audioUtils';
 import { parseApiKeys, getLiveModelCandidates, isAudioConfigUnsupportedError } from '../utils/liveHelpers';
 import { UserLocation, TAIWAN_QUICK_LOCATIONS, loadUserLocation, saveUserLocation, detectCurrentLocation, applyManualLocation, enrichLocationWithStreet } from '../utils/locationUtils';
+import {
+    MapsAndPhotosPrefs,
+    MapActionTarget,
+    WikimediaPhotoResult,
+    loadMapsPrefs,
+    saveMapsPrefs,
+    buildGoogleMapsSearchUrl,
+    buildGoogleMapsDirectionsUrl,
+    buildGoogleImageSearchUrl,
+    extractTaiwanAddresses,
+    fetchWikimediaPhotos,
+} from '../utils/mapsAndPhotos';
 import { runWithGeminiFallback } from '../utils/geminiRetry';
 import {
     MAX_IMAGES_PER_MESSAGE,
@@ -64,6 +76,7 @@ interface ChatMessage {
     timestamp: number;
     isPartial?: boolean;
     sources?: ChatSource[];
+    mapTargets?: MapActionTarget[];
 }
 
 const isSafeHttpUrl = (uri: string): boolean => {
@@ -333,6 +346,25 @@ const collapseExactDuplicatedReply = (text: string): string => {
     return t;
 };
 
+const OPEN_GOOGLE_MAPS_TOOL = {
+    name: 'open_google_maps',
+    description: '當使用者明確說「導航去…」「帶我去…」「打開…的地圖」「看…的實景照片」時，在聊天畫面顯示一鍵開啟 Google 地圖／導航／實景照的醒目卡片。',
+    parameters: {
+        type: Type.OBJECT,
+        properties: {
+            query: {
+                type: Type.STRING,
+                description: '目的地店名、地標或完整台灣地址（例：板橋車站、新北市板橋區文化路一段188號）',
+            },
+            action: {
+                type: Type.STRING,
+                description: 'directions（直接導航）或 search（查看地圖與實景照）',
+            },
+        },
+        required: ['query'],
+    },
+};
+
 const isMobileAudioEnv = (): boolean => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
     const ua = navigator.userAgent || '';
@@ -398,12 +430,19 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         setVoiceConfig((prev) => ({ ...prev, ...patch }));
     };
 
-    // Location state
+    // Location & Google Maps / Photos state
     const [userLocation, setUserLocation] = useState<UserLocation | null>(() => loadUserLocation());
     const [showLocationPanel, setShowLocationPanel] = useState(false);
     const [manualLocationInput, setManualLocationInput] = useState('');
     const [isLocating, setIsLocating] = useState(false);
     const [locationError, setLocationError] = useState<string | null>(null);
+    const [mapsPrefs, setMapsPrefs] = useState<MapsAndPhotosPrefs>(() => loadMapsPrefs());
+    const mapsPrefsRef = useRef<MapsAndPhotosPrefs>(mapsPrefs);
+    useEffect(() => {
+        mapsPrefsRef.current = mapsPrefs;
+        saveMapsPrefs(mapsPrefs);
+    }, [mapsPrefs]);
+    const [wikiPhotosByMsg, setWikiPhotosByMsg] = useState<Record<string, { loading?: boolean; error?: string; items?: WikimediaPhotoResult[]; query?: string }>>({});
 
     // Ephemeral photo / short video analysis state (NEVER persisted to localStorage / IndexedDB)
     const [pendingMedia, setPendingMedia] = useState<PendingMediaAttachment[]>([]);
@@ -990,7 +1029,13 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 }
                 const toolsList: any[] = [];
                 if (useSearchTool) toolsList.push({ googleSearch: {} });
-                if (useFunctionTools) toolsList.push({ functionDeclarations: COOKING_GUARD_TOOL_DECLARATIONS });
+                if (useFunctionTools) {
+                    const fnDecls: any[] = [...COOKING_GUARD_TOOL_DECLARATIONS];
+                    if (mapsPrefsRef.current.mode === 'with_voice_tool') {
+                        fnDecls.push(OPEN_GOOGLE_MAPS_TOOL);
+                    }
+                    toolsList.push({ functionDeclarations: fnDecls });
+                }
                 if (toolsList.length > 0) {
                     config.tools = toolsList;
                 }
@@ -1429,6 +1474,26 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         : '目前沒有正在進行中的小灶神守護。';
                 } else if (name === 'extend_cooking_guard') {
                     resultText = cg.extendGuardByTool(typeof args.addMinutes === 'number' ? args.addMinutes : 5);
+                } else if (name === 'open_google_maps') {
+                    const query = typeof args.query === 'string' ? args.query.trim() : '';
+                    const action = args.action === 'search' ? 'search' : 'directions';
+                    if (query && mapsPrefsRef.current.mode === 'with_voice_tool') {
+                        setMessages(prev => [
+                            ...prev,
+                            {
+                                id: `map-${Date.now()}`,
+                                role: 'ai',
+                                text: action === 'directions'
+                                    ? `🧭 已為你準備好前往「${query}」的 Google 地圖導航按鈕，點一下即可開啟！`
+                                    : `🗺️ 已為你準備好「${query}」的 Google 地圖與實景照片按鈕，點一下即可查看！`,
+                                timestamp: Date.now(),
+                                mapTargets: [{ query, label: query, action }],
+                            },
+                        ]);
+                        resultText = `已在畫面提供「${query}」的一鍵開啟 Google 地圖／導航按鈕（請口頭提醒使用者直接點擊即可開啟，不會被瀏覽器擋彈窗）。`;
+                    } else {
+                        resultText = '目前未啟用語音導航指令（預設為自動偵測地址產生按鈕）；若需要請至「📍 位置」面板開啟「＋語音導航指令」。';
+                    }
                 } else if (name === 'stop_cooking_guard') {
                     resultText = cg.stopGuardByTool(args.confirmedEmergency === true);
                 } else {
@@ -1923,6 +1988,32 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 toolReply = cg.alarmReason
                     ? `🚨 目前小灶神警報正在響起（${cg.alarmReason}），為了安全防誤關，請直接點畫面上紅色的「我已關火・解除守護」按鈕確認！`
                     : `✅ ${cg.stopGuardByTool(false)}`;
+            }
+
+            if (mapsPrefsRef.current.mode === 'with_voice_tool') {
+                const navMatch = trimmedText.match(/(?:幫我|請)?(?:導航去|導航到|帶我去|帶我到|開(?:啟)?)\s*([^，,。!?！？]{2,32}?)\s*(?:的地圖|地圖|導航|實景照?)?$/);
+                const explicitNav = /^(?:幫我|請)?(?:導航去|導航到|帶我去|帶我到)/.test(trimmedText) || /地圖/.test(trimmedText);
+                if (navMatch && explicitNav) {
+                    const query = navMatch[1].replace(/(?:的)?(?:Google)?(?:地圖|導航|實景照?)$/i, '').trim();
+                    if (query.length >= 2) {
+                        const isSearch = /地圖|實景/.test(trimmedText) && !/導航|帶我去|帶我到/.test(trimmedText);
+                        setInput('');
+                        setMessages(prev => [
+                            ...prev,
+                            { id: Date.now().toString(), role: 'user', text: trimmedText, timestamp: Date.now() },
+                            {
+                                id: (Date.now() + 1).toString(),
+                                role: 'ai',
+                                text: isSearch
+                                    ? `🗺️ 已為你準備好「${query}」的地圖與實景照片按鈕：`
+                                    : `🧭 已為你準備好前往「${query}」的 Google 地圖導航按鈕：`,
+                                timestamp: Date.now(),
+                                mapTargets: [{ query, label: query, action: isSearch ? 'search' : 'directions' }],
+                            },
+                        ]);
+                        return;
+                    }
+                }
             }
 
             if (toolReply) {
@@ -2825,6 +2916,49 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                             ✨ 開啟位置後，問小家人「附近美食」「今天天氣」「怎麼去…」會自動結合位置與 Google 搜尋查最新資料
                         </p>
+
+                        {/* Google Maps & Real-world Reference Photos Settings */}
+                        <div className="pt-2.5 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+                            <p className="text-xs font-semibold text-content">🗺️ Google 地圖導航與實景照設定</p>
+                            <div className="flex flex-wrap gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setMapsPrefs((prev) => ({ ...prev, mode: 'auto_buttons' }))}
+                                    className={`px-2.5 py-1 rounded-lg text-xs border transition-colors ${
+                                        mapsPrefs.mode === 'auto_buttons'
+                                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-800 dark:text-emerald-200 font-semibold'
+                                            : 'bg-surface border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-emerald-500/40'
+                                    }`}
+                                >
+                                    自動偵測地址（預設）
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setMapsPrefs((prev) => ({ ...prev, mode: 'with_voice_tool' }))}
+                                    className={`px-2.5 py-1 rounded-lg text-xs border transition-colors ${
+                                        mapsPrefs.mode === 'with_voice_tool'
+                                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-800 dark:text-emerald-200 font-semibold'
+                                            : 'bg-surface border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-emerald-500/40'
+                                    }`}
+                                >
+                                    自動偵測 ＋ 語音「導航去…」工具
+                                </button>
+                            </div>
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-snug">
+                                ※ 偵測到台灣地址時自動附上「地圖／實景照」「導航」「Google 圖片」按鈕（免金鑰、手機直開 App）。切換語音導航模式後重連麥克風即生效。
+                            </p>
+                            <label className="flex items-start gap-2 pt-1 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={mapsPrefs.enableWikimediaRef}
+                                    onChange={(e) => setMapsPrefs((prev) => ({ ...prev, enableWikimediaRef: e.target.checked }))}
+                                    className="accent-emerald-500 mt-0.5 shrink-0"
+                                />
+                                <span>
+                                    啟用進階百科參考圖（<strong>Wikimedia Commons</strong> 免費圖庫，適用於地標、動植物、歷史，自動標註作者與授權）
+                                </span>
+                            </label>
+                        </div>
                     </div>
                 )}
 
@@ -3109,6 +3243,132 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         : 'bg-surface/95 dark:bg-zinc-800/85 border border-zinc-200 dark:border-zinc-700/60 text-content rounded-bl-md'
                                 } ${msg.isPartial ? 'opacity-80' : ''}`}>
                                     <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                                    {/* Explicit voice/text Google Maps action cards (mode: with_voice_tool) */}
+                                    {msg.mapTargets && msg.mapTargets.length > 0 && (
+                                        <div className="mt-2.5 space-y-1.5">
+                                            {msg.mapTargets.map((target, idx) => (
+                                                <div
+                                                    key={`${target.query}-${idx}`}
+                                                    className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/40 space-y-2"
+                                                >
+                                                    <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200 truncate">
+                                                        📍 {target.label || target.query}
+                                                    </p>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        <a
+                                                            href={buildGoogleMapsDirectionsUrl(target.query, userLocation || undefined)}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
+                                                        >
+                                                            🧭 導航去這裡
+                                                        </a>
+                                                        <a
+                                                            href={buildGoogleMapsSearchUrl(target.query)}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="px-3 py-1.5 rounded-lg bg-surface hover:bg-emerald-500/15 border border-emerald-500/40 text-emerald-800 dark:text-emerald-200 text-xs font-medium transition-colors"
+                                                        >
+                                                            🗺️ 地圖／實景照
+                                                        </a>
+                                                        <a
+                                                            href={buildGoogleImageSearchUrl(target.query)}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="px-3 py-1.5 rounded-lg bg-surface hover:bg-blue-500/15 border border-blue-500/40 text-blue-700 dark:text-blue-300 text-xs font-medium transition-colors"
+                                                        >
+                                                            🖼️ 查 Google 圖片
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {/* Auto-detected Taiwanese addresses -> zero-cost Maps / Directions / Real Photos buttons */}
+                                    {msg.role === 'ai' && !msg.isPartial && (() => {
+                                        const addresses = extractTaiwanAddresses(msg.text);
+                                        if (addresses.length === 0) return null;
+                                        return (
+                                            <div className="mt-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-700/60 space-y-1.5">
+                                                <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                                    🗺️ 偵測到地址・一鍵開啟地圖與實景照：
+                                                </p>
+                                                <div className="space-y-1.5">
+                                                    {addresses.map((addr) => (
+                                                        <div
+                                                            key={addr}
+                                                            className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-background/80 dark:bg-zinc-900/75 border border-emerald-500/25"
+                                                        >
+                                                            <span className="text-xs text-content font-medium mr-1 break-all">
+                                                                📍 {addr}
+                                                            </span>
+                                                            <a
+                                                                href={buildGoogleMapsSearchUrl(addr)}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="px-2 py-0.5 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-800 dark:text-emerald-200 text-xs font-medium shrink-0"
+                                                            >
+                                                                🗺️ 地圖／實景照
+                                                            </a>
+                                                            <a
+                                                                href={buildGoogleMapsDirectionsUrl(addr, userLocation || undefined)}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-800 dark:text-amber-200 text-xs font-medium shrink-0"
+                                                            >
+                                                                🧭 導航
+                                                            </a>
+                                                            <a
+                                                                href={buildGoogleImageSearchUrl(addr)}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="px-2 py-0.5 rounded-md bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/40 text-blue-700 dark:text-blue-300 text-xs font-medium shrink-0"
+                                                            >
+                                                                🖼️ 圖片
+                                                            </a>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
+                                    {/* Optional Wikimedia Commons free-license reference photos */}
+                                    {msg.role === 'ai' && !msg.isPartial && mapsPrefs.enableWikimediaRef && wikiPhotosByMsg[msg.id]?.items && wikiPhotosByMsg[msg.id]!.items!.length > 0 && (
+                                        <div className="mt-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-700/60 space-y-2">
+                                            <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+                                                📚 維基共享資源（Wikimedia Commons）參考圖：
+                                            </p>
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                                {wikiPhotosByMsg[msg.id]!.items!.map((photo) => (
+                                                    <a
+                                                        key={photo.pageId}
+                                                        href={photo.pageUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="rounded-lg overflow-hidden border border-zinc-300 dark:border-zinc-700 bg-background hover:border-blue-500/60 transition-colors flex flex-col"
+                                                    >
+                                                        <img
+                                                            src={photo.thumbUrl}
+                                                            alt={photo.title}
+                                                            loading="lazy"
+                                                            className="w-full h-24 object-cover"
+                                                        />
+                                                        <div className="p-1.5 space-y-0.5">
+                                                            <p className="text-[0.6875rem] font-semibold text-content truncate">{photo.title}</p>
+                                                            <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 truncate">
+                                                                {photo.artist} · {photo.license}
+                                                            </p>
+                                                        </div>
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                    {msg.role === 'ai' && !msg.isPartial && mapsPrefs.enableWikimediaRef && wikiPhotosByMsg[msg.id]?.error && (
+                                        <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
+                                            ⚠️ {wikiPhotosByMsg[msg.id]!.error}
+                                        </p>
+                                    )}
                                     {msg.sources && msg.sources.length > 0 && (
                                         <div className="mt-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-700/60 space-y-1.5">
                                             <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">🔎 網路參考來源：</p>
@@ -3147,6 +3407,43 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                                 title="把這段重點存入小家人的長期記憶"
                                             >
                                                 {pinnedIds[msg.id] ? '📌 已記住' : '📌 記住'}
+                                            </button>
+                                        )}
+                                        {msg.role === 'ai' && !msg.isPartial && mapsPrefs.enableWikimediaRef && msg.text.trim() && (
+                                            <button
+                                                type="button"
+                                                disabled={wikiPhotosByMsg[msg.id]?.loading}
+                                                onClick={() => {
+                                                    const defaultQuery =
+                                                        msg.mapTargets?.[0]?.query ||
+                                                        extractTaiwanAddresses(msg.text)[0] ||
+                                                        msg.text.replace(/[\n\r]+/g, ' ').trim().slice(0, 24);
+                                                    const query = window.prompt('要搜尋哪個地標／動植物／主題的維基百科免費參考圖？', defaultQuery)?.trim();
+                                                    if (!query) return;
+                                                    setWikiPhotosByMsg((prev) => ({
+                                                        ...prev,
+                                                        [msg.id]: { loading: true, query },
+                                                    }));
+                                                    void fetchWikimediaPhotos(query, 3)
+                                                        .then((items) => {
+                                                            setWikiPhotosByMsg((prev) => ({
+                                                                ...prev,
+                                                                [msg.id]: items.length > 0
+                                                                    ? { items, query }
+                                                                    : { error: `在維基共享資源找不到「${query}」的相關照片（小巷店家建議直接點 Google 地圖看實景照）。`, query },
+                                                            }));
+                                                        })
+                                                        .catch((err: any) => {
+                                                            setWikiPhotosByMsg((prev) => ({
+                                                                ...prev,
+                                                                [msg.id]: { error: err?.message || '查詢維基圖庫失敗', query },
+                                                            }));
+                                                        });
+                                                }}
+                                                className="text-xs px-1.5 py-0.5 rounded text-zinc-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-300 hover:bg-blue-500/10 transition-colors disabled:opacity-50"
+                                                title="查詢 Wikimedia Commons 免費授權百科參考圖（自動標註作者與授權）"
+                                            >
+                                                {wikiPhotosByMsg[msg.id]?.loading ? '⏳ 查圖中...' : '📚 百科參考圖'}
                                             </button>
                                         )}
                                     </div>

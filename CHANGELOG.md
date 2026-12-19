@@ -2,6 +2,12 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.1.0 — 2026-12-19（Google 地圖／實景照／導航整合 ＋ 維基百科參考圖）
+- 新增 **`src/utils/mapsAndPhotos.ts`**：
+  - 台灣地址本地自動偵測（`extractTaiwanAddresses`，零 Token 消耗），自動在 AI 回答泡泡下方附上 **`🗺️ 地圖／實景照`**、**`🧭 導航`**（含 GPS 起點）與 **`🖼️ 圖片`**（Google 圖片搜尋）一鍵按鈕，手機直開 Google Maps App、零版權風險。
+  - 可於「📍 位置」面板切換導航模式：**`自動偵測地址（預設）`** 或 **`自動偵測 ＋ 語音「導航去…」工具`**（啟用 `open_google_maps` Gemini Live 工具與文字指令）。
+  - 可選開啟 **`Wikimedia Commons`（維基共享資源）進階百科參考圖**（預設關閉），點泡泡下方「📚 百科參考圖」即可查詢並自動標註作者與授權來源（同步更新 `vercel.json` CSP 放行 `commons.wikimedia.org` 與 `upload.wikimedia.org`）。
+
 ## v1.0.17 — 2026-12-19（小灶神提醒音與小家人語音輕量音量避讓）
 - 於 `micCoordinator.ts` 新增引用計數式 `setAlertAudioActive` / `subscribeAlertAudioActive` 音量避讓協調器。
 - 小灶神播放溫馨提醒、試聽或警報時，自動將小家人的通話輸出音量平滑壓低至 `0.18`（約 19%），播放結束立即恢復 `0.94` 正常音量；完全不動小灶神的獨立計時與警報安全性。
