@@ -3,6 +3,7 @@ import { useApp } from '../contexts/AppContext';
 import { formatCountdown, useCookingGuard } from '../contexts/CookingGuardContext';
 import { COOKING_LANGUAGES, type CookingLanguage } from '../utils/cookingGuardI18n';
 import CookingGuardSettingsView from './CookingGuardSettingsView';
+import CookingFlameAnimation from './CookingFlameAnimation';
 import CookingSceneBanner from './CookingSceneBanner';
 
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
@@ -95,27 +96,49 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
   const isScreenDimmed = isDimmed && isRunning && !alarmReason;
 
   return (
-    <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-black relative">
-      {/* Transparent tap-to-wake overlay & subtle indicator when dimmed to 30% brightness */}
+    <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-background text-content relative">
+      {/* Pure OLED Black Power-Save Dim Screen (~30% brightness) matching standalone 小灶神 */}
       {isScreenDimmed && (
         <button
           type="button"
           onClick={() => setIsDimmed(false)}
-          aria-label={t.dimWakeHint}
-          className="fixed inset-0 z-[90] bg-black/15 flex flex-col items-center justify-end pb-[max(2rem,env(safe-area-inset-bottom))] px-6 cursor-pointer"
+          aria-label="輕觸螢幕任意處恢復正常亮度"
+          className="fixed inset-0 z-[90] bg-black flex flex-col items-center justify-center gap-4 p-6 cursor-pointer animate-fade-in"
         >
-          <span className="px-4 py-2 rounded-full bg-black/75 border border-white/20 text-white/85 text-xs font-medium backdrop-blur-sm shadow-lg">
-            🌙 省電暗屏中（亮度 30%）· {t.dimWakeHint}
-          </span>
+          <div className="flex flex-col items-center gap-4 opacity-40 brightness-90 transition-opacity duration-700 max-w-sm">
+            <CookingFlameAnimation
+              size="lg"
+              active
+              urgent={remainingSeconds <= 60}
+              progressPercent={progress}
+              statusLabel="開火中"
+            />
+
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-zinc-900 border border-zinc-700/80 text-sm font-semibold text-amber-300">
+              <span className={`w-2 h-2 rounded-full ${remainingSeconds <= 60 ? 'bg-red-400 animate-pulse' : 'bg-amber-400'}`} />
+              <span>🔥 {activeTask.label}</span>
+              <span>{t.runningTitle}</span>
+            </div>
+
+            <p className={`text-6xl sm:text-7xl font-mono font-extrabold tabular-nums tracking-wider leading-none ${
+              remainingSeconds <= 60 ? 'text-red-400 animate-pulse' : 'text-amber-400'
+            }`}>
+              {formatCountdown(remainingSeconds)}
+            </p>
+
+            <p className="text-xs text-zinc-300 text-center leading-relaxed px-2">
+              🌙 螢幕已調暗至約 30% 亮度（持續倒數與偵測移動，勿按電源鍵鎖屏）
+            </p>
+
+            <span className="mt-1 px-5 py-2 rounded-full bg-zinc-950 border border-zinc-700 text-xs text-zinc-300">
+              輕觸螢幕任意處恢復正常亮度
+            </span>
+          </div>
         </button>
       )}
 
-      {/* Smooth 30% brightness wrapper keeping live countdown & animated flame visible */}
-      <div
-        className={`flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-background text-content transition-[filter] duration-700 ${
-          isScreenDimmed ? 'brightness-[0.30]' : 'brightness-100'
-        }`}
-      >
+      {/* Normal Main View Content */}
+      <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-background text-content">
 
       {/* Top Header */}
       <header className="shrink-0 px-3.5 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:pb-3 border-b border-zinc-200 dark:border-zinc-800 bg-surface/90 backdrop-blur-md flex items-center justify-between gap-2">
