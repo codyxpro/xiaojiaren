@@ -18,6 +18,7 @@ export interface AppSettings {
   currentProfileId: string;
   selectedMicrophoneId: string;
   uiFontSize: 'sm' | 'md' | 'lg';
+  fontScale: number;
   contentFontSize: 'sm' | 'md' | 'lg' | 'xl';
   fontFamily: 'sans' | 'serif' | 'mono';
   noiseThreshold: number;

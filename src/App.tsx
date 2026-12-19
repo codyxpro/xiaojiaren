@@ -35,16 +35,9 @@ const AppShell: React.FC = () => {
       mono: 'font-mono',
     }[settings.fontFamily] || 'font-sans';
 
-  const uiFontSizeClass =
-    {
-      sm: 'text-xs',
-      md: 'text-sm',
-      lg: 'text-base',
-    }[settings.uiFontSize] || 'text-sm';
-
   return (
     <div
-      className={`flex flex-col h-screen supports-[height:100dvh]:h-dvh bg-background text-content overflow-hidden selection:bg-primary/25 ${fontFamilyClass} ${uiFontSizeClass}`}
+      className={`flex flex-col h-screen supports-[height:100dvh]:h-dvh bg-background text-content overflow-hidden selection:bg-primary/25 text-sm ${fontFamilyClass}`}
     >
       {installPrompt && (
         <div className="shrink-0 z-30 px-4 py-1.5 bg-purple-600/15 border-b border-purple-500/30 flex items-center justify-between gap-2 text-xs">

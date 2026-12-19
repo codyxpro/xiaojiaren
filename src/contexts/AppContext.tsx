@@ -89,6 +89,7 @@ const defaultSettings: AppSettings = {
   currentProfileId: 'default',
   selectedMicrophoneId: '',
   uiFontSize: 'md',
+  fontScale: 100,
   contentFontSize: 'md',
   fontFamily: 'sans',
   noiseThreshold: 0.002,
@@ -119,6 +120,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         merged.apiKeys = { gemini: '' };
       }
       if (!merged.customColors) merged.customColors = defaultSettings.customColors;
+      if (typeof merged.fontScale !== 'number' || !Number.isFinite(merged.fontScale)) {
+        merged.fontScale = merged.uiFontSize === 'lg' ? 110 : 100;
+      } else {
+        merged.fontScale = Math.min(150, Math.max(100, Math.round(merged.fontScale / 10) * 10));
+      }
 
       const validAnalysisModels = [
         'gemini-4-carbon',
@@ -233,6 +239,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       document.title = `${settings.appName} — 專屬 AI 語音與生活夥伴`;
     }
   }, [settings]);
+
+  useEffect(() => {
+    const clampedScale = Math.min(150, Math.max(100, Math.round((settings.fontScale || 100) / 10) * 10));
+    document.documentElement.style.fontSize = `${clampedScale}%`;
+  }, [settings.fontScale]);
 
   useEffect(() => {
     try {

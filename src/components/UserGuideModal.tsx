@@ -9,6 +9,7 @@ import {
   PrivacyIllustration,
   PwaInstallIllustration,
 } from './GuideIllustrations';
+import FontScaleControl from './FontScaleControl';
 
 interface GuideSection {
   id: string;
@@ -378,13 +379,16 @@ const UserGuideModal: React.FC = () => {
         >
           🧭 重新啟動新手設定精靈
         </button>
-        <button
-          type="button"
-          onClick={() => closeGuide()}
-          className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
-        >
-          關閉說明
-        </button>
+        <div className="flex items-center gap-3">
+          <FontScaleControl compact />
+          <button
+            type="button"
+            onClick={() => closeGuide()}
+            className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
+          >
+            關閉說明
+          </button>
+        </div>
       </div>
     </dialog>
   );

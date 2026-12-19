@@ -5,6 +5,7 @@ import { parseFileToText } from '../utils/fileParser';
 import { parseApiKeys, testGeminiAllKeysConnection, testGeminiLiveConnection } from '../utils/liveHelpers';
 import { getActiveMicOwners } from '../utils/micCoordinator';
 import MicrophoneTester from './MicrophoneTester';
+import FontScaleControl from './FontScaleControl';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -530,38 +531,23 @@ const SettingsDrawer: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <div className="space-y-1">
-                    <span className="text-xs text-zinc-600 dark:text-zinc-400 block">介面字體</span>
-                    <div className="flex gap-1">
-                      {(['sm', 'md', 'lg'] as const).map((sz) => (
-                        <button
-                          key={sz}
-                          type="button"
-                          onClick={() => updateSettings({ uiFontSize: sz })}
-                          className={`flex-1 py-1 rounded border text-xs ${
-                            settings.uiFontSize === sz
-                              ? 'bg-primary/15 border-primary text-content font-semibold'
-                              : 'border-zinc-300 dark:border-zinc-700 text-zinc-500'
-                          }`}
-                        >
-                          {sz === 'sm' ? '小' : sz === 'md' ? '中' : '大'}
-                        </button>
-                      ))}
-                    </div>
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-zinc-600 dark:text-zinc-400">介面字體大小（點擊 % 可重設）</span>
+                    <FontScaleControl compact />
                   </div>
                   <div className="space-y-1">
                     <span className="text-xs text-zinc-600 dark:text-zinc-400 block">字型風格</span>
-                    <div className="flex gap-1">
+                    <div className="flex gap-1.5">
                       {(['sans', 'serif', 'mono'] as const).map((ft) => (
                         <button
                           key={ft}
                           type="button"
                           onClick={() => updateSettings({ fontFamily: ft })}
-                          className={`flex-1 py-1 rounded border text-xs ${
+                          className={`flex-1 py-1.5 rounded-lg border text-xs transition-colors ${
                             settings.fontFamily === ft
                               ? 'bg-primary/15 border-primary text-content font-semibold'
-                              : 'border-zinc-300 dark:border-zinc-700 text-zinc-500'
+                              : 'border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:border-zinc-400'
                           }`}
                         >
                           {ft === 'sans' ? '黑體' : ft === 'serif' ? '明體' : '等寬'}
