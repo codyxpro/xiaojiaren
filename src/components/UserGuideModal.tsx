@@ -308,8 +308,27 @@ const UserGuideModal: React.FC = () => {
 
         {activeTab === 'tips' && (
           <div className="space-y-3.5 animate-fade-in-up">
-            <div className="p-3.5 rounded-xl bg-gradient-to-r from-purple-500/12 via-pink-500/10 to-amber-500/12 border border-purple-500/30 text-sm text-content leading-relaxed">
-              💡 <strong>一秒上手小撇步：</strong>下方整理了小家人與小灶神最實用的情境教學。<strong>點擊任一句範例</strong>即可複製到剪貼簿，直接貼到對話框或對麥克風照著唸就能玩！
+            <div className="p-3.5 rounded-xl bg-gradient-to-r from-purple-500/12 via-pink-500/10 to-amber-500/12 border border-purple-500/30 text-sm text-content leading-relaxed space-y-2.5">
+              <p>
+                💡 <strong>一秒上手小撇步：</strong>下方整理了小家人與小灶神最實用的情境教學。<strong>點擊任一句範例</strong>即可複製到剪貼簿，直接貼到對話框或對麥克風照著唸就能玩！
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href="/xiaojiaren-tips-guide.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm"
+                >
+                  📄 開啟圖文網頁版手冊 ↗
+                </a>
+                <a
+                  href="/xiaojiaren-tips-guide.pdf"
+                  download="小家人與小灶神-圖文小撇步手冊.pdf"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 transition-colors shadow-sm"
+                >
+                  📥 下載 PDF（可傳 LINE）
+                </a>
+              </div>
             </div>
             <div className="grid grid-cols-1 gap-3">
               {TIP_GROUPS.map((group) => (
