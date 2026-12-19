@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { AppProvider, useApp } from './contexts/AppContext';
 import ChatView from './components/ChatView';
 import SettingsDrawer from './components/SettingsDrawer';
+import OnboardingWizard from './components/OnboardingWizard';
+import UserGuideModal from './components/UserGuideModal';
 
 const AppShell: React.FC = () => {
   const { settings } = useApp();
@@ -72,6 +74,8 @@ const AppShell: React.FC = () => {
       </main>
 
       <SettingsDrawer />
+      <OnboardingWizard />
+      <UserGuideModal />
     </div>
   );
 };

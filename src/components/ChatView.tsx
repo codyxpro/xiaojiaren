@@ -151,7 +151,7 @@ const isMobileAudioEnv = (): boolean => {
 };
 
 const ChatView: React.FC = () => {
-    const { settings, profiles, openSettingsDrawer } = useApp();
+    const { settings, profiles, openSettingsDrawer, openOnboarding, openGuide, syncRevision } = useApp();
     const { requestWakeLock, releaseWakeLock } = useWakeLock();
     const [messages, setMessages] = useState<ChatMessage[]>(() => loadFamilyChatHistory());
     const [input, setInput] = useState('');
@@ -265,6 +265,14 @@ const ChatView: React.FC = () => {
     useEffect(() => {
         saveFamilyMemory(memoryStore);
     }, [memoryStore]);
+
+    // Reload nickname / voice / location immediately after Onboarding Wizard saves
+    useEffect(() => {
+        if (syncRevision === 0) return;
+        setMemoryStore(loadFamilyMemory());
+        setVoiceConfig(loadXiaoJiaRenVoiceConfig());
+        setUserLocation(loadUserLocation());
+    }, [syncRevision]);
 
     // Auto-clear memory notification toast
     useEffect(() => {
@@ -1527,6 +1535,17 @@ const ChatView: React.FC = () => {
                             <span>🎙️</span>
                             <span className="hidden sm:inline">聲音設定</span>
                         </button>
+                        {/* User Guide Button */}
+                        <button
+                            type="button"
+                            onClick={() => openGuide('overview')}
+                            className="px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content"
+                            title="開啟圖文並茂操作說明與常見問題"
+                            aria-label="操作說明"
+                        >
+                            <span>📖</span>
+                            <span className="hidden sm:inline">說明</span>
+                        </button>
                         {/* System & Knowledge Base Drawer Button */}
                         <button
                             type="button"
@@ -2148,6 +2167,20 @@ const ChatView: React.FC = () => {
                                 className="px-3.5 py-1.5 text-xs font-medium bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 rounded-full border border-indigo-500/35 hover:bg-indigo-500/25 transition-colors"
                             >
                                 📂 知識庫文件管理
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => openOnboarding()}
+                                className="px-3.5 py-1.5 text-xs font-medium bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 rounded-full border border-emerald-500/35 hover:bg-emerald-500/25 transition-colors"
+                            >
+                                🧭 新手設定精靈
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => openGuide('overview')}
+                                className="px-3.5 py-1.5 text-xs font-medium bg-blue-500/15 text-blue-800 dark:text-blue-200 rounded-full border border-blue-500/35 hover:bg-blue-500/25 transition-colors"
+                            >
+                                📖 圖文操作說明
                             </button>
                         </div>
                     </div>

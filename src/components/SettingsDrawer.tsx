@@ -102,6 +102,8 @@ const SettingsDrawer: React.FC = () => {
     setSettingsOpen,
     settingsTab,
     setSettingsTab,
+    openOnboarding,
+    openGuide,
   } = useApp();
 
   const [audioInputs, setAudioInputs] = useState<MediaDeviceInfo[]>([]);
@@ -275,6 +277,26 @@ const SettingsDrawer: React.FC = () => {
         >
           {settingsTab === 'settings' ? (
             <>
+              {/* 0. Quick Guide & Onboarding Links */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => openOnboarding()}
+                  className="p-2.5 rounded-xl bg-purple-500/12 hover:bg-purple-500/20 border border-purple-500/35 text-xs font-semibold text-purple-800 dark:text-purple-200 flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <span>🧭</span>
+                  <span>新手設定精靈</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openGuide('overview')}
+                  className="p-2.5 rounded-xl bg-blue-500/12 hover:bg-blue-500/20 border border-blue-500/35 text-xs font-semibold text-blue-800 dark:text-blue-200 flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <span>📖</span>
+                  <span>圖文操作說明</span>
+                </button>
+              </div>
+
               {/* 1. Gemini API Key & Models */}
               <div className="space-y-3 p-3.5 rounded-xl bg-surface/75 border border-zinc-200 dark:border-zinc-800">
                 <div className="flex items-center justify-between">

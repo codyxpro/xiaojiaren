@@ -21,10 +21,23 @@ interface AppContextType {
   settingsTab: SettingsTab;
   setSettingsTab: (tab: SettingsTab) => void;
   openSettingsDrawer: (tab?: SettingsTab) => void;
+
+  // Onboarding Wizard & User Guide UI State
+  isOnboardingOpen: boolean;
+  onboardingCompleted: boolean;
+  openOnboarding: () => void;
+  closeOnboarding: (markCompleted?: boolean) => void;
+  isGuideOpen: boolean;
+  openGuide: (section?: string) => void;
+  closeGuide: () => void;
+  guideInitialSection: string;
+  syncRevision: number;
+  bumpSyncRevision: () => void;
 }
 
 const SETTINGS_STORAGE_KEY = 'xiaojiaren_settings_v1';
 const PROFILES_STORAGE_KEY = 'xiaojiaren_profiles_v1';
+const ONBOARDING_STORAGE_KEY = 'xiaojiaren_onboarding_done_v1';
 
 const hexToRgb = (hex: string): string => {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -100,7 +113,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const parsed = saved ? JSON.parse(saved) : {};
       const merged: AppSettings = { ...defaultSettings, ...parsed };
       if (!merged.appName?.trim()) merged.appName = '小家人';
-      if (!merged.apiKeys) merged.apiKeys = { gemini: '' };
+      if (!merged.apiKeys || typeof merged.apiKeys !== 'object') {
+        merged.apiKeys = { gemini: '' };
+      } else if (typeof merged.apiKeys.gemini !== 'string') {
+        merged.apiKeys = { gemini: '' };
+      }
       if (!merged.customColors) merged.customColors = defaultSettings.customColors;
 
       const validAnalysisModels = [
@@ -144,21 +161,85 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('settings');
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [guideInitialSection, setGuideInitialSection] = useState('overview');
+  const [syncRevision, setSyncRevision] = useState(0);
 
   const openSettingsDrawer = (tab: SettingsTab = 'settings') => {
     setSettingsTab(tab);
     setSettingsOpen(true);
   };
 
+  const openOnboarding = () => {
+    setSettingsOpen(false);
+    setIsGuideOpen(false);
+    setIsOnboardingOpen(true);
+  };
+
+  const closeOnboarding = (markCompleted = false) => {
+    setIsOnboardingOpen(false);
+    if (markCompleted) {
+      setOnboardingCompleted(true);
+      try {
+        localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
+
+  const openGuide = (section = 'overview') => {
+    setSettingsOpen(false);
+    setIsOnboardingOpen(false);
+    setGuideInitialSection(section);
+    setIsGuideOpen(true);
+  };
+
+  const closeGuide = () => {
+    setIsGuideOpen(false);
+  };
+
+  const bumpSyncRevision = () => {
+    setSyncRevision((r) => r + 1);
+  };
+
+  // Auto-open onboarding wizard once for brand-new users who haven't set an API Key yet
   useEffect(() => {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    if (!onboardingCompleted && !settings.apiKeys.gemini.trim()) {
+      const timer = window.setTimeout(() => {
+        setIsOnboardingOpen(true);
+      }, 350);
+      return () => window.clearTimeout(timer);
+    }
+    // Intentionally run once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+      // ignore quota errors
+    }
     if (settings.appName) {
       document.title = `${settings.appName} — 專屬 AI 語音與生活夥伴`;
     }
   }, [settings]);
 
   useEffect(() => {
-    localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+    try {
+      localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+    } catch (err) {
+      console.warn('[AppContext] Failed to save profiles (storage quota may be full):', err);
+    }
   }, [profiles]);
 
   useEffect(() => {
@@ -273,6 +354,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         settingsTab,
         setSettingsTab,
         openSettingsDrawer,
+        isOnboardingOpen,
+        onboardingCompleted,
+        openOnboarding,
+        closeOnboarding,
+        isGuideOpen,
+        openGuide,
+        closeGuide,
+        guideInitialSection,
+        syncRevision,
+        bumpSyncRevision,
       }}
     >
       {children}
