@@ -25,7 +25,7 @@ import { useWakeLock } from '../hooks/useWakeLock';
 import { acquireMicLeaseReady, useMicLease } from '../utils/micCoordinator';
 import VoicePickerGrid from './VoicePickerGrid';
 import MicWaveformBar from './MicWaveformBar';
-import { toTaiwanTraditional } from '../utils/zhConvert';
+import { cleanupCjkSpaces, toTaiwanTraditional } from '../utils/zhConvert';
 import {
     XIAOJIAREN_PERSONAS,
     XiaoJiaRenVoiceConfig,
@@ -121,7 +121,7 @@ const buildSystemPrompt = (
 
     const modeSection =
         mode === 'voice'
-            ? `\n## 重要：\n- **第一優先語言規範（繁體中文・台灣）**：本系統將【繁體中文（台灣國語／台灣正體字）】視為唯一第一優先語言。無論語音聽寫辨識（inputAudioTranscription）、即時語音回覆或轉錄文字（outputAudioTranscription），皆須優先以台灣繁體中文理解與輸出，嚴禁把含糊音或氣音誤判為泰語、越南語或輸出簡體中文（除非使用者明確要求切換語言）\n- 你正在跟使用者進行**語音對話**，請用口語化、自然的台灣國語回答\n- 一般日常寒暄或問答請簡潔自然（約 1～3 句）；**但只要對方請你「說一個故事、講故事、講笑話、說明做法／步驟、或詳細介紹」時，務必一口氣把完整故事（起承轉合）或完整內容講完，絕對不可以講一句就自己停住或草率結束！**\n- 不要使用 markdown 格式（不用 * # 等符號），因為你的回答會直接被朗讀出來`
+            ? `\n## 重要：\n- **第一優先語言規範（繁體中文・台灣）**：本系統將【繁體中文（台灣國語／台灣正體字）】視為唯一第一優先語言。無論語音聽寫辨識（inputAudioTranscription）、即時語音回覆或轉錄文字（outputAudioTranscription），皆須優先以台灣繁體中文理解與輸出，嚴禁把含糊音或氣音誤判為泰語、越南語或輸出簡體中文（除非使用者明確要求切換語言）\n- 你正在跟使用者進行**語音對話**，請用口語化、自然的台灣國語回答\n- 一般日常寒暄或問答請簡潔自然（約 1～3 句）；**但只要對方請你「說一個故事、講故事、講笑話、說明做法／步驟、或詳細介紹」時，務必一口氣把完整故事（起承轉合）或完整結局講完（建議語音故事長度約 150～260 字，精巧精彩、確保有完整結尾句不被連線截斷），絕對不可以講到一半停住！**\n- 不要使用 markdown 格式（不用 * # 等符號），因為你的回答會直接被朗讀出來`
             : `\n## 重要：\n- **第一優先語言規範（繁體中文・台灣）**：本系統所有回覆與內容以【繁體中文（台灣正體字）】與台灣日常用語為第一優先語言；除非使用者明確要求切換成其他語言，否則嚴禁使用簡體中文\n- 你正在跟使用者進行**文字對話**，可使用清楚的條列整理重點（若為查資料結果）\n- 語氣保持像家人般溫暖親切、自然好讀`;
 
     return `你是一位叫做「${cleanName}」的 AI 夥伴。你就像使用者最親近的家人一樣溫暖、真誠。${cleanName !== '小家人' ? `當使用者叫你「${cleanName}」時，請自然回應並以「${cleanName}」自稱。` : ''}
@@ -939,14 +939,20 @@ const ChatView: React.FC = () => {
                 }
             }
             if (modelSpeakingRef.current) {
+                // Only treat an empty playback queue as finished once turnComplete arrived;
+                // between streaming packets of a long story, keep the mic shielded against speaker echo.
+                const turnFinished = turnCompletedForCurrentReplyRef.current;
                 const queueEmptyPastScheduled =
+                    turnFinished &&
                     audioSourcesRef.current.size === 0 &&
                     pendingDecodesRef.current === 0 &&
                     (!activePlayCtx || activePlayCtx.currentTime >= nextStartTimeRef.current + 0.25);
                 const audioClockPassedEnd =
+                    turnFinished &&
                     !!activePlayCtx && nextStartTimeRef.current > 0 && activePlayCtx.currentTime >= nextStartTimeRef.current + 0.55;
                 const wallClockStalled =
-                    lastPlaybackExpectedEndWallMsRef.current > 0 && nowMs > lastPlaybackExpectedEndWallMsRef.current + 2500;
+                    lastPlaybackExpectedEndWallMsRef.current > 0 &&
+                    nowMs > lastPlaybackExpectedEndWallMsRef.current + (turnFinished ? 2500 : 8000);
 
                 if (queueEmptyPastScheduled || audioClockPassedEnd || wallClockStalled) {
                     if (audioSourcesRef.current.size > 0) {
@@ -1124,7 +1130,7 @@ const ChatView: React.FC = () => {
             const text = message.serverContent.inputTranscription.text;
             if (typeof text === 'string' && text.length > 0) {
                 rawInputRef.current += text;
-                currentInputRef.current += toTaiwanTraditional(text);
+                currentInputRef.current = cleanupCjkSpaces(currentInputRef.current + toTaiwanTraditional(text));
                 setHasPendingUserSpeech(true);
 
                 // Update partial message
@@ -1153,7 +1159,7 @@ const ChatView: React.FC = () => {
             const text = message.serverContent.outputTranscription.text;
             if (typeof text === 'string' && text.length > 0) {
                 rawOutputRef.current += text;
-                currentOutputRef.current += toTaiwanTraditional(text);
+                currentOutputRef.current = cleanupCjkSpaces(currentOutputRef.current + toTaiwanTraditional(text));
 
                 setMessages(prev => {
                     const last = prev[prev.length - 1];
@@ -1188,6 +1194,8 @@ const ChatView: React.FC = () => {
 
         // Turn complete — finalize messages (run full-phrase OpenCC conversion once per turn)
         if (message.serverContent?.turnComplete) {
+            const turnReason = (message.serverContent as any)?.turnCompleteReason;
+            console.log(`[ChatLive] turnComplete: reason=${turnReason || 'normal'}, outputChars=${rawOutputRef.current.length}, queuedAudio=${audioSourcesRef.current.size}`);
             clearManualWaitTimer();
             mutedTurnRef.current = false;
             trailingPcmByteRef.current = null;
@@ -1293,7 +1301,7 @@ const ChatView: React.FC = () => {
                         source.connect(destNode);
                         source.addEventListener('ended', () => {
                             audioSourcesRef.current.delete(source);
-                            if (activeRef.current && audioSourcesRef.current.size === 0) {
+                            if (activeRef.current && audioSourcesRef.current.size === 0 && turnCompletedForCurrentReplyRef.current) {
                                 lastPlaybackExpectedEndWallMsRef.current = 0;
                                 modelSpeakingRef.current = false;
                                 micCooldownUntilRef.current = Date.now() + (isMobileSessionRef.current ? 450 : 320);
@@ -1315,6 +1323,7 @@ const ChatView: React.FC = () => {
 
         // Interrupted — stop audio playback but PRESERVE the content already spoken
         if (message.serverContent?.interrupted) {
+            console.warn(`[ChatLive] interrupted: outputChars=${rawOutputRef.current.length}`);
             clearManualWaitTimer();
             mutedTurnRef.current = false;
             trailingPcmByteRef.current = null;
