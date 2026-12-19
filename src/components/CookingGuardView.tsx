@@ -130,9 +130,9 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
         </div>
       </header>
 
-      {/* Main Content (fits comfortably inside 1 screen on both mobile and desktop at 100%) */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-2 sm:py-3 custom-scrollbar">
-        <div className="min-h-full max-w-2xl md:max-w-4xl mx-auto flex flex-col justify-center space-y-2 sm:space-y-3">
+      {/* Main Content — unified max-w-[700px] column on desktop so banner, cards, and CTA align flush */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-2 sm:py-4 custom-scrollbar">
+        <div className="min-h-full w-full max-w-2xl md:max-w-[700px] mx-auto flex flex-col justify-center space-y-2 md:space-y-3">
           {/* Quick Language Strip */}
           {!isRunning && (
             <div className="flex md:justify-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar" aria-label={t.settings.languageLabel}>
@@ -164,21 +164,19 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
 
           {!isRunning ? (
             <>
-              {/* Panoramic Taiwanese home cooking table scene with live animated gas flame */}
-              <div className="w-full max-w-[600px] mx-auto">
-                <CookingSceneBanner
-                  taskId={selectedTaskId}
-                  active={false}
-                  altLabel={`${activeTask.label} — ${t.title}`}
-                />
-              </div>
+              {/* Full-width aligned panoramic Taiwanese cooking scene with live animated gas flame */}
+              <CookingSceneBanner
+                taskId={selectedTaskId}
+                active={false}
+                altLabel={`${activeTask.label} — ${t.title}`}
+              />
 
-              {/* Step 1 & Step 2: stacked on mobile, side-by-side on desktop so everything fits on 1 page */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-3.5 items-stretch">
+              {/* Step 1 & Step 2: stacked on mobile, flush-aligned equal-height 2 columns on desktop */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 items-stretch">
                 {/* Step 1: Task Cards */}
-                <section className="p-2.5 sm:p-4 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-2 sm:space-y-2.5 shadow-sm flex flex-col justify-between">
+                <section className="p-2.5 sm:p-3.5 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-2 shadow-sm flex flex-col">
                   <h2 className="text-sm font-bold text-content">{t.step1}</h2>
-                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5 flex-1 content-center">
+                  <div className="grid grid-cols-2 gap-2 flex-1 content-center">
                     {taskPresets.map((p) => {
                       const active = selectedTaskId === p.id;
                       const label = p.customLabel ? p.label : t.presets[p.id];
@@ -187,13 +185,13 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                           key={p.id}
                           type="button"
                           onClick={() => setSelectedTaskId(p.id)}
-                          className={`p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border-2 text-left transition-all flex items-center gap-2 sm:gap-2.5 ${
+                          className={`p-2.5 rounded-xl border-2 text-left transition-all flex items-center gap-2 ${
                             active
                               ? 'bg-amber-500/15 border-amber-500 shadow-sm'
                               : 'bg-background border-zinc-200 dark:border-zinc-800 hover:border-amber-500/45'
                           }`}
                         >
-                          <span className="text-xl sm:text-2xl shrink-0">{p.icon}</span>
+                          <span className="text-xl shrink-0">{p.icon}</span>
                           <div className="min-w-0">
                             <p className="text-sm font-bold text-content truncate leading-tight">{label}</p>
                             <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -206,19 +204,19 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                   </div>
                 </section>
 
-                {/* Step 2: Time Adjuster */}
-                <section className="p-2.5 sm:p-4 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-1.5 sm:space-y-2.5 shadow-sm flex flex-col justify-between">
+                {/* Step 2: Time Adjuster (symmetric 3x2 quick minute grid — zero orphan chips!) */}
+                <section className="p-2.5 sm:p-3.5 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-2 shadow-sm flex flex-col justify-between">
                   <h2 className="text-sm font-bold text-content">{t.step2}</h2>
                   <div className="flex items-center justify-center gap-4">
                     <button
                       type="button"
                       onClick={() => setTargetMinutes(targetMinutes - 1)}
-                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xl font-bold transition-colors"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xl font-bold transition-colors"
                       aria-label="-1"
                     >
                       −
                     </button>
-                    <div className="text-center min-w-[96px] sm:min-w-[110px]">
+                    <div className="text-center min-w-[84px]">
                       <p className="text-3xl sm:text-4xl font-mono font-extrabold text-amber-600 dark:text-amber-400 tabular-nums leading-none">
                         {targetMinutes}
                       </p>
@@ -227,22 +225,22 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                     <button
                       type="button"
                       onClick={() => setTargetMinutes(targetMinutes + 1)}
-                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xl font-bold transition-colors"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xl font-bold transition-colors"
                       aria-label="+1"
                     >
                       ＋
                     </button>
                   </div>
-                  <div className="flex justify-center gap-1.5 flex-wrap">
+                  <div className="grid grid-cols-3 gap-1.5">
                     {[3, 5, 10, 15, 30, 45].map((m) => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => setTargetMinutes(m)}
-                        className={`px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-semibold border transition-colors ${
+                        className={`px-2 py-1 rounded-lg text-xs font-semibold border transition-colors text-center ${
                           targetMinutes === m
                             ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-200'
-                            : 'bg-background border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400'
+                            : 'bg-background border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:border-amber-500/45'
                         }`}
                       >
                         {m} {t.minutesUnit}
@@ -267,6 +265,21 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                     🔌 感測器已連線
                   </span>
                 )}
+              </div>
+
+              {/* Desktop inline CTA aligned flush with banner & cards (no awkward bottom void) */}
+              <div className="hidden md:block space-y-1.5 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleStartGuard()}
+                  className="w-full min-h-[54px] rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-white text-lg font-extrabold shadow-lg shadow-orange-500/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                >
+                  <span>🔥</span>
+                  <span>{t.startBtn}</span>
+                </button>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 text-center leading-snug">
+                  ⚠️ {t.safetyDisclaimer}
+                </p>
               </div>
             </>
           ) : (
@@ -341,14 +354,37 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
               >
                 🌙 {t.dimModeBtn}{autoDimDelaySeconds > 0 ? `（${t.settings.autoDimSec(autoDimDelaySeconds)}）` : ''}
               </button>
+
+              {/* Desktop inline running controls aligned cleanly inside the card */}
+              <div className="hidden md:block space-y-1.5 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70">
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleConfirmStoveOff}
+                    className="col-span-2 min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-base sm:text-lg font-extrabold shadow-lg transition-colors"
+                  >
+                    ✅ {t.confirmOffBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExtendMinutes(5)}
+                    className="min-h-[52px] rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-800 dark:text-amber-200 text-base font-bold transition-colors"
+                  >
+                    {t.extend5Btn}
+                  </button>
+                </div>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 text-center leading-snug">
+                  ⚠️ {t.safetyDisclaimer}
+                </p>
+              </div>
             </section>
           )}
         </div>
       </div>
 
-      {/* Pinned Bottom Action Bar (always visible on mobile & desktop with zero scrolling) */}
-      <footer className="shrink-0 px-3.5 sm:px-6 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-surface/92 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800/80">
-        <div className="max-w-2xl md:max-w-4xl mx-auto space-y-1.5">
+      {/* Pinned Bottom Action Bar on Mobile ONLY (always visible with zero scrolling) */}
+      <footer className="md:hidden shrink-0 px-3.5 sm:px-6 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-surface/92 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800/80">
+        <div className="max-w-2xl mx-auto space-y-1.5">
           {!isRunning ? (
             <button
               type="button"
