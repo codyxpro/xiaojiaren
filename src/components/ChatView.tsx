@@ -8,6 +8,19 @@ import { parseApiKeys, getLiveModelCandidates, isAudioConfigUnsupportedError } f
 import { UserLocation, TAIWAN_QUICK_LOCATIONS, loadUserLocation, saveUserLocation, detectCurrentLocation, applyManualLocation, enrichLocationWithStreet } from '../utils/locationUtils';
 import { runWithGeminiFallback } from '../utils/geminiRetry';
 import {
+    MAX_IMAGES_PER_MESSAGE,
+    MAX_VIDEO_DURATION_SEC,
+    VIDEO_DURATION_TOLERANCE_SEC,
+    MAX_VIDEO_SIZE_BYTES,
+    PendingMediaAttachment,
+    analyzeEphemeralMediaWithGemini,
+    buildDefaultMediaPrompt,
+    formatFileSizeMB,
+    formatMediaSummaryTag,
+    probeVideoDurationSec,
+    revokeMediaPreviews,
+} from '../utils/ephemeralMedia';
+import {
     MEMORY_CATEGORIES,
     MemoryCategory,
     FamilyMemoryStore,
@@ -287,6 +300,21 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const [manualLocationInput, setManualLocationInput] = useState('');
     const [isLocating, setIsLocating] = useState(false);
     const [locationError, setLocationError] = useState<string | null>(null);
+
+    // Ephemeral photo / short video analysis state (NEVER persisted to localStorage / IndexedDB)
+    const [pendingMedia, setPendingMedia] = useState<PendingMediaAttachment[]>([]);
+    const [mediaNotice, setMediaNotice] = useState<string | null>(null);
+    const [isAnalyzingMedia, setIsAnalyzingMedia] = useState(false);
+    const mediaInputRef = useRef<HTMLInputElement>(null);
+    const pendingMediaRef = useRef<PendingMediaAttachment[]>([]);
+    useEffect(() => {
+        pendingMediaRef.current = pendingMedia;
+    }, [pendingMedia]);
+    useEffect(() => {
+        return () => {
+            revokeMediaPreviews(pendingMediaRef.current);
+        };
+    }, []);
 
     // Live session refs
     const activeRef = useRef(false);
@@ -1872,8 +1900,171 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         }
     }, [messages, settings, userLocation, memoryStore, profiles, voiceConfig, assistantName]);
 
+    const handleMediaFilesSelected = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (files.length === 0) return;
+
+        setMediaNotice(null);
+        const videoFile = files.find((f) => f.type.startsWith('video/'));
+        const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+
+        if (videoFile) {
+            if (videoFile.size > MAX_VIDEO_SIZE_BYTES) {
+                setMediaNotice(`⚠️ 影片檔案過大（${formatFileSizeMB(videoFile.size)}），上限為 30 MB，請先裁短或降低畫質。`);
+                return;
+            }
+            try {
+                const dur = await probeVideoDurationSec(videoFile);
+                if (dur > MAX_VIDEO_DURATION_SEC + VIDEO_DURATION_TOLERANCE_SEC) {
+                    setMediaNotice(`⚠️ 短影片目前上限為 ${MAX_VIDEO_DURATION_SEC} 秒（這段約 ${Math.round(dur)} 秒），請先裁短再上傳。`);
+                    return;
+                }
+                const nextVideo: PendingMediaAttachment = {
+                    id: `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    kind: 'video',
+                    file: videoFile,
+                    previewUrl: URL.createObjectURL(videoFile),
+                    mimeType: videoFile.type || 'video/mp4',
+                    sizeBytes: videoFile.size,
+                    durationSec: dur,
+                };
+                setPendingMedia((prev) => {
+                    revokeMediaPreviews(prev);
+                    return [nextVideo];
+                });
+                if (imageFiles.length > 0 || files.length > 1) {
+                    setMediaNotice('已選擇短影片，單次僅分析 1 段短影片（含聲音）。');
+                }
+            } catch (err: any) {
+                setMediaNotice(`⚠️ ${err?.message || '無法讀取影片資訊'}`);
+            }
+            return;
+        }
+
+        if (imageFiles.length === 0) {
+            setMediaNotice('⚠️ 請選擇照片（JPG/PNG/WebP）或 15 秒內短影片（MP4/MOV/WebM）。');
+            return;
+        }
+
+        setPendingMedia((prev) => {
+            const existingImages = prev.filter((a) => a.kind === 'image');
+            const hadVideo = prev.some((a) => a.kind === 'video');
+            if (hadVideo) {
+                revokeMediaPreviews(prev.filter((a) => a.kind === 'video'));
+            }
+            const remainingSlots = Math.max(0, MAX_IMAGES_PER_MESSAGE - (hadVideo ? 0 : existingImages.length));
+            if (remainingSlots === 0) {
+                setMediaNotice(`單次最多分析 ${MAX_IMAGES_PER_MESSAGE} 張照片，請先移除一張再新增。`);
+                return existingImages;
+            }
+            const accepted = imageFiles.slice(0, remainingSlots).map((file, idx) => ({
+                id: `img-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                kind: 'image' as const,
+                file,
+                previewUrl: URL.createObjectURL(file),
+                mimeType: file.type || 'image/jpeg',
+                sizeBytes: file.size,
+            }));
+            if (imageFiles.length > remainingSlots) {
+                setMediaNotice(`已自動取前 ${MAX_IMAGES_PER_MESSAGE} 張照片（單次上限 ${MAX_IMAGES_PER_MESSAGE} 張）。`);
+            }
+            return [...(hadVideo ? [] : existingImages), ...accepted];
+        });
+    }, []);
+
+    const handleRemovePendingMedia = useCallback((id: string) => {
+        setPendingMedia((prev) => {
+            const target = prev.find((item) => item.id === id);
+            if (target) revokeMediaPreviews([target]);
+            return prev.filter((item) => item.id !== id);
+        });
+    }, []);
+
+    const handleSendMediaAnalysis = useCallback(async (rawText: string) => {
+        const snapshot = pendingMediaRef.current;
+        if (snapshot.length === 0 || isAnalyzingMedia) return;
+
+        const keys = parseApiKeys(settings.apiKeys.gemini);
+        if (keys.length === 0) {
+            setMessages(prev => [...prev, {
+                id: (Date.now() + 1).toString(),
+                role: 'ai',
+                text: '親愛的，要先到系統設定中填入 Gemini API Key 才能幫你分析照片或短影片喔 💜',
+                timestamp: Date.now(),
+            }]);
+            openSettingsDrawer('settings');
+            return;
+        }
+
+        const userQuestion = rawText.trim();
+        const promptForAi = userQuestion || buildDefaultMediaPrompt(snapshot);
+        const summaryTag = formatMediaSummaryTag(snapshot);
+        const userDisplayText = userQuestion ? `${summaryTag}\n${userQuestion}` : summaryTag;
+
+        // Immediately clear input & release preview UI while keeping File refs for this single analysis call
+        setInput('');
+        setMediaNotice(null);
+        setShowSuggestions(false);
+        setIsAnalyzingMedia(true);
+        setPendingMedia([]);
+
+        const loadingId = `media-loading-${Date.now()}`;
+        setMessages(prev => [
+            ...prev,
+            { id: Date.now().toString(), role: 'user', text: userDisplayText, timestamp: Date.now() },
+            { id: loadingId, role: 'ai', text: '📷 正在準備分析（原檔不儲存於本機）...', timestamp: Date.now(), isPartial: true },
+        ]);
+
+        try {
+            const history = messages.slice(-16).filter(m => !m.isPartial).map(m => ({
+                role: m.role === 'user' ? 'user' as const : 'model' as const,
+                parts: [{ text: m.text }],
+            }));
+            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfig, assistantName);
+            const primaryModel = settings.geminiAnalysisModel || 'gemini-3.8-flash';
+
+            const result = await analyzeEphemeralMediaWithGemini({
+                rawKeys: settings.apiKeys.gemini,
+                primaryModel,
+                systemInstruction,
+                history,
+                userPrompt: promptForAi,
+                attachments: snapshot,
+                onStatus: (statusText) => {
+                    setMessages(prev => prev.map(m => (m.id === loadingId ? { ...m, text: statusText } : m)));
+                },
+            });
+
+            const privacyFooter = result.usedFilesApi
+                ? result.remoteDeleted
+                    ? '\n\n---\n_🔒 暫存短影片已於分析完成後立即刪除；本機亦未儲存原檔，僅保留上方文字供記憶參考。_'
+                    : '\n\n---\n_🔒 本機未儲存原檔，僅保留上方文字（雲端暫存檔將由 Google 自動逾期清除）。_'
+                : '\n\n---\n_🔒 本機與雲端皆未儲存原檔，僅保留上方文字供記憶參考。_';
+
+            setMessages(prev => prev.map(m =>
+                m.id === loadingId
+                    ? { id: (Date.now() + 1).toString(), role: 'ai', text: `${result.reply}${privacyFooter}`, timestamp: Date.now() }
+                    : m
+            ));
+        } catch (err: any) {
+            setMessages(prev => prev.map(m =>
+                m.id === loadingId
+                    ? { id: (Date.now() + 1).toString(), role: 'ai', text: `哎呀，${err?.message || '媒體分析暫時失敗，請稍後再試'} 😢`, timestamp: Date.now() }
+                    : m
+            ));
+        } finally {
+            revokeMediaPreviews(snapshot);
+            setIsAnalyzingMedia(false);
+        }
+    }, [assistantName, isAnalyzingMedia, memoryStore, messages, openSettingsDrawer, profiles, settings, userLocation, voiceConfig]);
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (pendingMediaRef.current.length > 0) {
+            void handleSendMediaAnalysis(input);
+            return;
+        }
         sendTextMessage(input);
     };
 
@@ -2925,21 +3116,98 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     )}
                 </div>
 
-                {/* Text input — always available */}
-                <form onSubmit={handleSubmit} className="px-4 sm:px-6 py-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:py-2 md:pb-3">
+                {/* Text input + Ephemeral Photo/Short-Video Upload — always available */}
+                <form onSubmit={handleSubmit} className="px-4 sm:px-6 py-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:py-2 md:pb-3 space-y-2">
+                    <input
+                        ref={mediaInputRef}
+                        type="file"
+                        accept="image/*,video/*"
+                        multiple
+                        hidden
+                        onChange={(e) => void handleMediaFilesSelected(e)}
+                    />
+                    {(pendingMedia.length > 0 || mediaNotice) && (
+                        <div className="p-2.5 rounded-xl bg-surface/90 dark:bg-zinc-900/90 border border-purple-500/35 space-y-2 animate-fade-in">
+                            {pendingMedia.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {pendingMedia.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="relative group rounded-lg overflow-hidden border border-zinc-300 dark:border-zinc-700 bg-background shrink-0"
+                                        >
+                                            {item.kind === 'image' ? (
+                                                <img
+                                                    src={item.previewUrl}
+                                                    alt="待分析照片預覽"
+                                                    className="w-14 h-14 object-cover"
+                                                />
+                                            ) : (
+                                                <div className="h-14 px-3 flex items-center gap-2 text-xs text-content">
+                                                    <span className="text-lg">🎬</span>
+                                                    <div>
+                                                        <p className="font-semibold leading-tight">
+                                                            短影片{item.durationSec ? ` ${Math.round(item.durationSec)} 秒` : ''}
+                                                        </p>
+                                                        <p className="text-[0.6875rem] text-zinc-500">
+                                                            含聲音・{formatFileSizeMB(item.sizeBytes)}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemovePendingMedia(item.id)}
+                                                aria-label="移除這項媒體"
+                                                className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-xs flex items-center justify-center hover:bg-red-600 transition-colors"
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            {mediaNotice ? (
+                                <p className="text-xs text-amber-700 dark:text-amber-300">{mediaNotice}</p>
+                            ) : (
+                                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-snug">
+                                    🔒 原檔不儲存於本機，分析時會加密傳送至 Google Gemini API（較大短影片完成後立即刪除）；僅保留文字分析結果供記憶參考。請勿上傳證件或私密影像。
+                                </p>
+                            )}
+                        </div>
+                    )}
                     <div className="relative flex items-center">
+                        <button
+                            type="button"
+                            onClick={() => mediaInputRef.current?.click()}
+                            disabled={isAnalyzingMedia}
+                            title="上傳照片（最多 3 張）或 15 秒內短影片（含聲音）讓小家人分析，原檔不儲存"
+                            aria-label="上傳照片或短影片分析"
+                            className={`absolute left-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-base transition-colors disabled:opacity-40 ${
+                                pendingMedia.length > 0
+                                    ? 'bg-purple-500/20 text-purple-600 dark:text-purple-300'
+                                    : 'text-zinc-500 hover:text-content hover:bg-zinc-200/70 dark:hover:bg-zinc-800'
+                            }`}
+                        >
+                            📷
+                        </button>
                         <input
                             ref={inputRef}
                             type="text"
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
-                            placeholder={isConnected ? '也可以打字傳訊息...' : '輸入文字訊息...'}
-                            className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl pl-4 pr-12 py-2.5 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all shadow-sm text-sm text-content placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
+                            placeholder={
+                                pendingMedia.length > 0
+                                    ? '想問什麼都可以（留空也會自動幫你重點分析）...'
+                                    : isConnected
+                                      ? '也可以打字或點左邊 📷 拍照片／短影片...'
+                                      : '輸入文字，或點左邊 📷 上傳照片／短影片...'
+                            }
+                            className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl pl-12 pr-12 py-2.5 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all shadow-sm text-sm text-content placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
                         />
                         <button
                             type="submit"
-                            disabled={!input.trim()}
-                            aria-label="傳送文字訊息"
+                            disabled={isAnalyzingMedia || (!input.trim() && pendingMedia.length === 0)}
+                            aria-label={pendingMedia.length > 0 ? '送出照片或短影片分析' : '傳送文字訊息'}
                             className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
