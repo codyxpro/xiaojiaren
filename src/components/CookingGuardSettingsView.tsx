@@ -193,7 +193,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-16 custom-scrollbar">
-        <div className="max-w-2xl mx-auto space-y-5">
+        <div className="max-w-3xl mx-auto space-y-4">
           {/* Isolation Notice */}
           <div className="p-3 rounded-xl bg-amber-500/12 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
             🔒 {t.settings.isolatedHint}
@@ -294,7 +294,8 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
               selectedVoice={selectedVoiceName}
               onSelect={setSelectedVoiceName}
               accent="amber"
-              maxHeightClass="max-h-48"
+              columnsClass="grid-cols-2 sm:grid-cols-3 md:grid-cols-4"
+              maxHeightClass=""
             />
           </section>
 

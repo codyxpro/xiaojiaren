@@ -39,8 +39,8 @@ const VoicePickerGrid: React.FC<VoicePickerGridProps> = ({
     selectedVoice,
     onSelect,
     accent = 'primary',
-    columnsClass = 'grid-cols-2 sm:grid-cols-3',
-    maxHeightClass = 'max-h-56',
+    columnsClass = 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4',
+    maxHeightClass = '',
     initialFilter = 'featured',
 }) => {
     const [filter, setFilter] = useState<VoiceFilter>(() => {
@@ -87,10 +87,14 @@ const VoicePickerGrid: React.FC<VoicePickerGridProps> = ({
                 ))}
             </div>
 
-            {/* Scrollable Grid */}
+            {/* Voice Cards Grid (expands fully without nested scrolling unless maxHeightClass is specified) */}
             <div
-                className={`grid ${columnsClass} gap-1.5 ${maxHeightClass} overflow-y-auto overscroll-contain touch-pan-y pr-1 custom-scrollbar`}
-                style={{ WebkitOverflowScrolling: 'touch' }}
+                className={`grid ${columnsClass} gap-1.5 ${
+                    maxHeightClass
+                        ? `${maxHeightClass} overflow-y-auto overscroll-contain touch-pan-y pr-1 custom-scrollbar`
+                        : ''
+                }`}
+                style={maxHeightClass ? { WebkitOverflowScrolling: 'touch' } : undefined}
             >
                 {filteredVoices.map((v) => {
                     const isSelected = selectedVoice === v.name;
@@ -99,7 +103,7 @@ const VoicePickerGrid: React.FC<VoicePickerGridProps> = ({
                             key={v.name}
                             type="button"
                             onClick={() => onSelect(v.name)}
-                            className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border transition-all text-left min-w-0 ${
+                            className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border transition-all text-left min-w-0 ${
                                 isSelected
                                     ? styles.activeItem
                                     : 'bg-surface dark:bg-zinc-800/50 border-zinc-300 dark:border-zinc-700/60 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-600'
@@ -107,8 +111,8 @@ const VoicePickerGrid: React.FC<VoicePickerGridProps> = ({
                         >
                             <span className="text-sm shrink-0">{v.gender === '女聲' ? '👩' : '👨'}</span>
                             <div className="min-w-0 flex-1">
-                                <p className="text-xs font-medium truncate">{v.label}</p>
-                                <p className="text-xs text-zinc-600 dark:text-zinc-400 truncate">
+                                <p className="text-xs font-medium truncate leading-tight">{v.label}</p>
+                                <p className="text-xs text-zinc-600 dark:text-zinc-400 truncate leading-tight">
                                     {v.style}
                                 </p>
                             </div>

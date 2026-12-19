@@ -2482,8 +2482,8 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 selectedVoice={selectedVoice}
                                 onSelect={(voice) => updateVoiceConfig({ voiceName: voice })}
                                 accent="purple"
-                                columnsClass="grid-cols-2 sm:grid-cols-3"
-                                maxHeightClass="max-h-36 sm:max-h-52"
+                                columnsClass="grid-cols-2 sm:grid-cols-3 md:grid-cols-4"
+                                maxHeightClass=""
                             />
                         </div>
 
