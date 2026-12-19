@@ -9,9 +9,9 @@ interface CookingFlameAnimationProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<CookingFlameAnimationProps['size']>, { box: string; svg: string }> = {
-  sm: { box: 'w-24 h-24', svg: 'w-20 h-16' },
+  sm: { box: 'w-24 h-20', svg: 'w-20 h-16' },
   md: { box: 'w-36 h-36', svg: 'w-32 h-24' },
-  lg: { box: 'w-48 h-48', svg: 'w-40 h-32' },
+  lg: { box: 'w-44 h-44 sm:w-48 sm:h-48', svg: 'w-36 h-28 sm:w-40 sm:h-32' },
   xl: { box: 'w-56 h-56', svg: 'w-44 h-36' },
 };
 
