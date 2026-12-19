@@ -138,8 +138,8 @@ export interface XiaoJiaRenVoiceConfig {
     ambientNoiseShield?: boolean;
     /** 'auto' uses server VAD; 'manual' disables auto-VAD until user clicks 'Done speaking' for long monologues */
     turnDetectMode?: TurnDetectMode;
-    /** Tracks migration so existing configs from the old 'auto' default upgrade once to 'manual' */
-    turnDetectDefaultV2?: boolean;
+    /** Tracks migration so existing configs migrate cleanly to the latest default ('auto') */
+    turnDetectDefaultV3?: boolean;
 }
 
 export const DEFAULT_XIAOJIAREN_VOICE_CONFIG: XiaoJiaRenVoiceConfig = {
@@ -149,8 +149,8 @@ export const DEFAULT_XIAOJIAREN_VOICE_CONFIG: XiaoJiaRenVoiceConfig = {
     understandTaigiMix: false,
     antiInterruptMode: 'finish_speaking',
     ambientNoiseShield: true,
-    turnDetectMode: 'manual',
-    turnDetectDefaultV2: true,
+    turnDetectMode: 'auto',
+    turnDetectDefaultV3: true,
 };
 
 export function loadXiaoJiaRenVoiceConfig(): XiaoJiaRenVoiceConfig {
@@ -161,9 +161,9 @@ export function loadXiaoJiaRenVoiceConfig(): XiaoJiaRenVoiceConfig {
         const antiInterruptMode: AntiInterruptMode =
             parsed.antiInterruptMode === 'allow_barge_in' ? 'allow_barge_in' : 'finish_speaking';
         const turnDetectMode: TurnDetectMode =
-            parsed.turnDetectDefaultV2 === true
-                ? (parsed.turnDetectMode === 'auto' ? 'auto' : 'manual')
-                : 'manual';
+            parsed.turnDetectDefaultV3 === true
+                ? (parsed.turnDetectMode === 'manual' ? 'manual' : 'auto')
+                : 'auto';
         return {
             voiceName: typeof parsed.voiceName === 'string' && findVoiceOption(parsed.voiceName)
                 ? parsed.voiceName
@@ -176,7 +176,7 @@ export function loadXiaoJiaRenVoiceConfig(): XiaoJiaRenVoiceConfig {
             antiInterruptMode,
             ambientNoiseShield: parsed.ambientNoiseShield !== false,
             turnDetectMode,
-            turnDetectDefaultV2: true,
+            turnDetectDefaultV3: true,
         };
     } catch {
         return DEFAULT_XIAOJIAREN_VOICE_CONFIG;

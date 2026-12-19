@@ -571,12 +571,12 @@ const OnboardingWizard: React.FC = () => {
                 </div>
                 <input
                   type="checkbox"
-                  checked={(voiceConfig.turnDetectMode ?? 'manual') === 'manual'}
+                  checked={(voiceConfig.turnDetectMode ?? 'auto') === 'manual'}
                   onChange={(e) =>
                     setVoiceConfig((prev) => ({
                       ...prev,
                       turnDetectMode: e.target.checked ? 'manual' : 'auto',
-                      turnDetectDefaultV2: true,
+                      turnDetectDefaultV3: true,
                     }))
                   }
                   className="w-4 h-4 accent-purple-600 cursor-pointer"
@@ -724,7 +724,7 @@ const OnboardingWizard: React.FC = () => {
                 <div className="p-2 rounded-lg bg-background/70">
                   <span className="text-zinc-500 block text-[11px]">對話偵測</span>
                   <span className="font-semibold text-content truncate block">
-                    {(voiceConfig.turnDetectMode ?? 'manual') === 'manual' ? '✋ 長話專講' : '🎙️ 自動聽說完'}
+                    {(voiceConfig.turnDetectMode ?? 'auto') === 'manual' ? '✋ 長話專講' : '🎙️ 自動聽說完'}
                   </span>
                 </div>
               </div>

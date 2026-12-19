@@ -245,7 +245,7 @@ const ChatView: React.FC = () => {
     const bargeInFramesRef = useRef(0);
     const mutedTurnRef = useRef(false);
     const pendingDecodesRef = useRef(0);
-    const activeTurnDetectModeRef = useRef<'auto' | 'manual'>('manual');
+    const activeTurnDetectModeRef = useRef<'auto' | 'manual'>('auto');
     const manualActivityActiveRef = useRef(false);
     const turnCompletedForCurrentReplyRef = useRef(true);
     const manualWaitTimerRef = useRef<number | null>(null);
@@ -697,7 +697,7 @@ const ChatView: React.FC = () => {
                 const activeVoiceCfg = voiceConfigRef.current;
                 const antiInterruptMode = activeVoiceCfg.antiInterruptMode ?? 'finish_speaking';
                 const ambientNoiseShield = activeVoiceCfg.ambientNoiseShield !== false;
-                const requestedTurnMode = activeVoiceCfg.turnDetectMode === 'auto' ? 'auto' : 'manual';
+                const requestedTurnMode = activeVoiceCfg.turnDetectMode === 'manual' ? 'manual' : 'auto';
 
                 const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
                 const config: any = {
@@ -2212,26 +2212,26 @@ const ChatView: React.FC = () => {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                     <button
                                         type="button"
-                                        onClick={() => updateVoiceConfig({ turnDetectMode: 'auto', turnDetectDefaultV2: true })}
+                                        onClick={() => updateVoiceConfig({ turnDetectMode: 'auto', turnDetectDefaultV3: true })}
                                         className={`px-2.5 py-2 rounded-lg border text-left transition-all ${
-                                            (voiceConfig.turnDetectMode ?? 'manual') === 'auto'
+                                            (voiceConfig.turnDetectMode ?? 'auto') === 'auto'
                                                 ? 'bg-purple-500/20 border-purple-500/60 text-purple-900 dark:text-purple-200 font-semibold'
                                                 : 'bg-surface dark:bg-zinc-800/50 border-zinc-300 dark:border-zinc-700/60 text-zinc-700 dark:text-zinc-300'
                                         }`}
                                     >
-                                        <p className="text-xs">🎙️ 自動聽說完（日常聊天）</p>
+                                        <p className="text-xs">🎙️ 自動聽說完（預設・日常聊天）</p>
                                         <p className="text-[11px] text-zinc-600 dark:text-zinc-400">講完停頓約 0.7 秒自動回應</p>
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => updateVoiceConfig({ turnDetectMode: 'manual', turnDetectDefaultV2: true })}
+                                        onClick={() => updateVoiceConfig({ turnDetectMode: 'manual', turnDetectDefaultV3: true })}
                                         className={`px-2.5 py-2 rounded-lg border text-left transition-all ${
-                                            (voiceConfig.turnDetectMode ?? 'manual') === 'manual'
+                                            (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
                                                 ? 'bg-purple-500/20 border-purple-500/60 text-purple-900 dark:text-purple-200 font-semibold'
                                                 : 'bg-surface dark:bg-zinc-800/50 border-zinc-300 dark:border-zinc-700/60 text-zinc-700 dark:text-zinc-300'
                                         }`}
                                     >
-                                        <p className="text-xs">✋ 長話專講（預設・手動點說完了）</p>
+                                        <p className="text-xs">✋ 長話專講（手動點說完了）</p>
                                         <p className="text-[11px] text-zinc-600 dark:text-zinc-400">講再長、邊想邊停都不搶話，按「說完了」才回答</p>
                                     </button>
                                 </div>
@@ -2485,7 +2485,7 @@ const ChatView: React.FC = () => {
                                     : `🔊 ${assistantName}說話中（靠近說話可打斷）`
                                 : isWaitingManualReply
                                     ? `🤔 ${assistantName}正在整理回應中...`
-                                    : (voiceConfig.turnDetectMode ?? 'manual') === 'manual'
+                                    : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
                                         ? '✋ 長話專講中：想講多久都可以，講完按右邊「我說完了」'
                                         : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
                             : isConnecting
@@ -2502,7 +2502,7 @@ const ChatView: React.FC = () => {
                             ↩️ 繼續說話
                         </button>
                     )}
-                    {isConnected && !isAiSpeaking && !isWaitingManualReply && ((voiceConfig.turnDetectMode ?? 'manual') === 'manual' || hasPendingUserSpeech) && (
+                    {isConnected && !isAiSpeaking && !isWaitingManualReply && ((voiceConfig.turnDetectMode ?? 'auto') === 'manual' || hasPendingUserSpeech) && (
                         <button
                             type="button"
                             onClick={() => void handleManualFinishSpeaking()}
