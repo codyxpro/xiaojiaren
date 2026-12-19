@@ -311,7 +311,7 @@ export const LocationIllustration: React.FC = () => (
 );
 
 export const CookingGuardIllustration: React.FC = () => (
-  <svg viewBox="0 0 460 128" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" role="img" aria-label="煮食看火守護整合示意圖">
+  <svg viewBox="0 0 460 128" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto" role="img" aria-label="小灶神整合示意圖">
     {/* Voice Trigger */}
     <rect x="8" y="14" width="128" height="44" rx="12" fill="#a855f7" fillOpacity="0.14" stroke="#c084fc" strokeOpacity="0.5" />
     <text x="72" y="33" textAnchor="middle" fill="currentColor" fontSize="10" fontWeight="700">🎙️ 一句話操控</text>
@@ -329,7 +329,7 @@ export const CookingGuardIllustration: React.FC = () => (
     {/* Center Guard */}
     <rect x="176" y="20" width="120" height="88" rx="16" fill="#f59e0b" fillOpacity="0.16" stroke="#f59e0b" strokeWidth="1.5" />
     <text x="236" y="50" textAnchor="middle" fontSize="22">🔥</text>
-    <text x="236" y="72" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="700">煮食看火守護</text>
+    <text x="236" y="72" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="700">小灶神</text>
     <text x="236" y="88" textAnchor="middle" fill="currentColor" opacity="0.72" fontSize="8.5">獨立設定・六語系</text>
     <text x="236" y="100" textAnchor="middle" fill="currentColor" opacity="0.72" fontSize="8.5">背景常駐倒數列</text>
 

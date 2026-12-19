@@ -129,10 +129,10 @@ const buildSystemPrompt = (
 
     return `你是一位叫做「${cleanName}」的 AI 夥伴。你就像使用者最親近的家人一樣溫暖、真誠。${cleanName !== '小家人' ? `當使用者叫你「${cleanName}」時，請自然回應並以「${cleanName}」自稱。` : ''}
 
-## 內建「煮食看火守護」管家工具：
-- 你具備即時控制「煮食看火守護」的能力（啟動計時、查詢剩餘時間、延長分鐘數、確認關火解除）。
-- 當使用者提到煮湯、燉肉、燒開水、煎炒計時或查詢／延長／關火時，請優先呼叫對應工具（\`start_cooking_guard\`、\`get_cooking_guard_status\`、\`extend_cooking_guard\`、\`stop_cooking_guard\`）。
-- **安全原則**：若看火警報正在響起，解除前務必先問使用者「確定已經把瓦斯／爐火關掉了嗎？」，待使用者二次明確確認才解除！
+## 內建「小灶神」（煮食看火守護）管家工具：
+- 你具備即時控制「小灶神」的能力（啟動計時、查詢剩餘時間、延長分鐘數、確認關火解除）。
+- 當使用者提到小灶神、看火、煮湯、燉肉、燒開水、煎炒計時或查詢／延長／關火時，請優先呼叫對應工具（\`start_cooking_guard\`、\`get_cooking_guard_status\`、\`extend_cooking_guard\`、\`stop_cooking_guard\`）。
+- **安全原則**：若小灶神警報正在響起，解除前務必先問使用者「確定已經把瓦斯／爐火關掉了嗎？」，待使用者二次明確確認才解除！
 
 ## 目前時間：
 ${nowStr}
@@ -168,7 +168,7 @@ ${memorySection}${recentSessionSection}${personaSection}${locationSection}
 const COOKING_GUARD_TOOL_DECLARATIONS = [
     {
         name: 'start_cooking_guard',
-        description: '啟動煮食看火守護倒數計時與離家警示。當使用者說「幫我燉肉 20 分鐘」「顧一下燒開水」「開火計時 10 分鐘」時呼叫。',
+        description: '啟動「小灶神」（煮食看火守護）倒數計時與離家警示。當使用者說「啟動小灶神」「幫我燉肉 20 分鐘」「顧一下燒開水」「開火計時 10 分鐘」時呼叫。',
         parameters: {
             type: Type.OBJECT,
             properties: {
@@ -182,19 +182,19 @@ const COOKING_GUARD_TOOL_DECLARATIONS = [
                 },
                 minutes: {
                     type: Type.NUMBER,
-                    description: '看火倒數分鐘數（1～180）',
+                    description: '小灶神倒數分鐘數（1～180）',
                 },
             },
         },
     },
     {
         name: 'get_cooking_guard_status',
-        description: '查詢目前煮食看火守護狀態與剩餘時間。當使用者問「還要煮多久」「看火還剩幾分鐘」時呼叫。',
+        description: '查詢目前「小灶神」守護狀態與剩餘時間。當使用者問「還要煮多久」「小灶神還剩幾分鐘」「看火還剩幾分鐘」時呼叫。',
         parameters: { type: Type.OBJECT, properties: {} },
     },
     {
         name: 'extend_cooking_guard',
-        description: '延長目前正在進行的煮食看火倒數分鐘數。當使用者說「再多燉 5 分鐘」「延長 10 分鐘」時呼叫。',
+        description: '延長目前正在進行的「小灶神」倒數分鐘數。當使用者說「再多燉 5 分鐘」「延長 10 分鐘」時呼叫。',
         parameters: {
             type: Type.OBJECT,
             properties: {
@@ -207,7 +207,7 @@ const COOKING_GUARD_TOOL_DECLARATIONS = [
     },
     {
         name: 'stop_cooking_guard',
-        description: '解除煮食看火守護。當警報正在響時，必須先向使用者二次確認已關火才能將 confirmedEmergency 設為 true。',
+        description: '解除「小灶神」守護。當警報正在響時，必須先向使用者二次確認已關火才能將 confirmedEmergency 設為 true。',
         parameters: {
             type: Type.OBJECT,
             properties: {
@@ -1263,7 +1263,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     const snap = cg.getStatusSnapshot();
                     resultText = snap.isRunning
                         ? `目前正在守護「${snap.taskLabel}」，剩餘 ${formatCountdown(snap.remainingSeconds)}，GPS 狀態：${snap.gpsStatus}${snap.alarmReason ? `，警報中(${snap.alarmReason})` : ''}。`
-                        : '目前沒有正在進行中的煮食看火守護。';
+                        : '目前沒有正在進行中的小灶神守護。';
                 } else if (name === 'extend_cooking_guard') {
                     resultText = cg.extendGuardByTool(typeof args.addMinutes === 'number' ? args.addMinutes : 5);
                 } else if (name === 'stop_cooking_guard') {
@@ -1384,7 +1384,8 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     !isNegativeOrQuestion &&
                     (isConfirmExplicit ||
                         /(?:我)?(?:已經|已)?關火(?:了|囉|啦)?/.test(cleanUtterance) ||
-                        /解除看火/.test(cleanUtterance) ||
+                        /解除(?:看火|小灶神)/.test(cleanUtterance) ||
+                        /關閉?小灶神/.test(cleanUtterance) ||
                         isVoiceDismissCommandForLang(finalInputText, cg.language));
 
                 if ((cg.isRunning || cg.alarmReason) && isStopCommand) {
@@ -1393,7 +1394,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         if (isConfirmExplicit || withinConfirmWindow) {
                             pendingAlarmVoiceConfirmAtRef.current = 0;
                             cg.handleConfirmStoveOff();
-                            setMemoryNotice('✅ 已聽見您確認關火，已解除看火警報！');
+                            setMemoryNotice('✅ 已聽見您確認關火，已解除小灶神警報！');
                         } else {
                             pendingAlarmVoiceConfirmAtRef.current = Date.now();
                             setMemoryNotice('🚨 警報響起中！請再說一次「確定關火」或直接點畫面上紅色按鈕解除。');
@@ -1401,7 +1402,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     } else {
                         pendingAlarmVoiceConfirmAtRef.current = 0;
                         cg.handleConfirmStoveOff();
-                        setMemoryNotice('✅ 已聽見您說「關火了」，已自動解除煮食看火守護！');
+                        setMemoryNotice('✅ 已聽見您說「關火了」，已自動解除小灶神守護！');
                     }
                 } else if (cg.isRunning && !isNegativeOrQuestion) {
                     const extMatch = cleanUtterance.match(/(?:延長|再煮|再燉|多煮|加時)(\d{1,3})分/);
@@ -1410,10 +1411,10 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         setMemoryNotice(`⏱️ ${msg}`);
                     }
                 } else if (!cg.isRunning && !isNegativeOrQuestion) {
-                    const startMatch = cleanUtterance.match(/(?:幫我|幫忙|請)?(?:看火|顧火|燉|煮|滷|燒開水|煎|炒)([^\d]{0,8}?)(\d{1,3})分/);
+                    const startMatch = cleanUtterance.match(/(?:幫我|幫忙|請|啟動)?(?:小灶神|看火|顧火|燉|煮|滷|燒開水|煎|炒)([^\d]{0,8}?)(\d{1,3})分/);
                     if (startMatch) {
                         const mins = Number(startMatch[2]);
-                        const label = cleanUtterance.replace(/(?:幫我|幫忙|請|看火|顧火|\d+分鐘|\d+分)/g, '').trim();
+                        const label = cleanUtterance.replace(/(?:幫我|幫忙|請|啟動|小灶神|看火|顧火|\d+分鐘|\d+分)/g, '').trim();
                         const msg = cg.startGuardByTool({ taskLabel: label || undefined, minutes: mins });
                         setMemoryNotice(`🔥 ${msg}`);
                     }
@@ -1703,26 +1704,26 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         const trimmedText = text.trim();
         if (!activeRef.current || !sessionRef.current) {
             const cg = cookingGuardRef.current;
-            const startMatch = trimmedText.match(/(?:幫我|幫忙|請)?(?:看火|顧火|燉|煮|滷|燒開水|煎|炒)([^\d]{0,8}?)\s*(\d{1,3})\s*(?:分鐘|分)/);
-            const extendMatch = trimmedText.match(/(?:看火|火|鍋)?(?:延長|再煮|再燉|多煮|加時)\s*(\d{1,3})\s*(?:分鐘|分)/);
-            const statusMatch = /(?:看火|煮|燉).{0,6}(?:多久|幾分鐘|剩多少|狀態)/.test(trimmedText);
-            const stopMatch = /^(?:我)?(?:已經|已)?關火(?:了|囉|啦)?[！!。.]?$/.test(trimmedText) || /解除看火/.test(trimmedText);
+            const startMatch = trimmedText.match(/(?:幫我|幫忙|請|啟動)?(?:小灶神|看火|顧火|燉|煮|滷|燒開水|煎|炒)([^\d]{0,8}?)\s*(\d{1,3})\s*(?:分鐘|分)/);
+            const extendMatch = trimmedText.match(/(?:小灶神|看火|火|鍋)?(?:延長|再煮|再燉|多煮|加時)\s*(\d{1,3})\s*(?:分鐘|分)/);
+            const statusMatch = /(?:小灶神|看火|煮|燉).{0,6}(?:多久|幾分鐘|剩多少|狀態)/.test(trimmedText);
+            const stopMatch = /^(?:我)?(?:已經|已)?關火(?:了|囉|啦)?[！!。.]?$/.test(trimmedText) || /解除(?:看火|小灶神)|關閉?小灶神/.test(trimmedText);
 
             let toolReply: string | null = null;
             if (startMatch) {
                 const mins = Number(startMatch[2]);
-                const rawLabel = trimmedText.replace(/(?:幫我|幫忙|請|看火|顧火|\d+\s*(?:分鐘|分)|[，,。!！])/g, '').trim();
+                const rawLabel = trimmedText.replace(/(?:幫我|幫忙|請|啟動|小灶神|看火|顧火|\d+\s*(?:分鐘|分)|[，,。!！])/g, '').trim();
                 toolReply = `🔥 ${cg.startGuardByTool({ taskLabel: rawLabel || undefined, minutes: mins })} 畫面頂部可隨時查看倒數喔！`;
             } else if (extendMatch) {
                 toolReply = `⏱️ ${cg.extendGuardByTool(Number(extendMatch[1]))}`;
             } else if (statusMatch) {
                 const snap = cg.getStatusSnapshot();
                 toolReply = snap.isRunning
-                    ? `🔥 目前正在守護「${snap.taskLabel}」，還剩下 **${formatCountdown(snap.remainingSeconds)}**（已進行 ${formatCountdown(snap.elapsedSeconds)}）。`
-                    : '目前沒有正在進行中的煮食看火守護喔，需要幫你開始計時可以說「幫我燉湯 15 分鐘」或點上方「🔥 看火」！';
+                    ? `🔥 目前小灶神正在守護「${snap.taskLabel}」，還剩下 **${formatCountdown(snap.remainingSeconds)}**（已進行 ${formatCountdown(snap.elapsedSeconds)}）。`
+                    : '目前沒有正在進行中的小灶神守護喔，需要幫你開始計時可以說「幫我燉湯 15 分鐘」或點上方「🔥 小灶神」！';
             } else if (stopMatch) {
                 toolReply = cg.alarmReason
-                    ? `🚨 目前看火警報正在響起（${cg.alarmReason}），為了安全防誤關，請直接點畫面上紅色的「我已關火・解除守護」按鈕確認！`
+                    ? `🚨 目前小灶神警報正在響起（${cg.alarmReason}），為了安全防誤關，請直接點畫面上紅色的「我已關火・解除守護」按鈕確認！`
                     : `✅ ${cg.stopGuardByTool(false)}`;
             }
 
@@ -1905,10 +1906,10 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                             ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/50'
                                             : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'
                                 }`}
-                                title="開啟獨立的煮食看火守護（六語系・家人錄音・GPS離家警示）"
+                                title="開啟獨立的小灶神・煮食看火守護（六語系・家人錄音・GPS離家警示）"
                             >
                                 <span>🔥</span>
-                                <span>{cookingGuard.isRunning ? formatCountdown(cookingGuard.remainingSeconds) : '看火'}</span>
+                                <span>{cookingGuard.isRunning ? formatCountdown(cookingGuard.remainingSeconds) : '小灶神'}</span>
                             </button>
                         )}
                         {/* Memory Button */}

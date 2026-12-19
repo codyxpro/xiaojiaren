@@ -613,7 +613,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setGpsStatus('moved');
       setGpsStatusText(reason === 'moved' ? t.gpsMoved : t.alarmBannerNoMotion);
     }
-    const caller = callerName.trim() || (language === 'en' ? 'Friend' : language === 'vi' ? 'bạn' : language === 'id' ? 'Kak' : language === 'fil-PH' ? 'Po' : '家人');
+    const caller = callerName.trim() || (language === 'en' ? 'Friend' : language === 'vi' ? 'bạn' : language === 'id' ? 'Kak' : language === 'fil-PH' ? 'Po' : language === 'th' ? 'คุณ' : '家人');
     const task = activeTaskLabelRef.current;
     const mins = targetMinutesRef.current;
 
@@ -930,11 +930,11 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
       ? Math.max(1, Math.min(180, Math.round(args.minutes)))
       : (validId ? (taskPresets.find((p) => p.id === validId)?.defaultMinutes || 10) : targetMinutesRef.current);
     handleStartGuard({ taskId: validId, taskLabel: args.taskLabel, minutes: mins });
-    return `已啟動煮食看火守護：${args.taskLabel || (validId ? t.presets[validId] : activeTask.label)}，計時 ${mins} 分鐘。`;
+    return `已啟動小灶神守護：${args.taskLabel || (validId ? t.presets[validId] : activeTask.label)}，計時 ${mins} 分鐘。`;
   }, [taskPresets, handleStartGuard, t.presets, activeTask.label]);
 
   const extendGuardByTool = useCallback((addMinutes: number): string => {
-    if (!isRunningRef.current) return '目前沒有正在進行中的煮食看火守護。';
+    if (!isRunningRef.current) return '目前沒有正在進行中的小灶神守護。';
     const safeAdd = Math.max(1, Math.min(120, Math.round(addMinutes || 5)));
     handleExtendMinutes(safeAdd);
     return `已為「${activeTaskLabelRef.current}」延長 ${safeAdd} 分鐘。`;
@@ -942,14 +942,14 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const stopGuardByTool = useCallback((confirmedEmergency = false): string => {
     if (!isRunningRef.current && !alarmReasonRef.current) {
-      return '目前沒有正在進行中的煮食看火守護。';
+      return '目前沒有正在進行中的小灶神守護。';
     }
     // Safety double-confirmation: if an emergency alarm is actively sounding, require explicit confirmation
     if (alarmReasonRef.current && !confirmedEmergency) {
       return `目前警報正在響（原因：${alarmReasonRef.current}）！為了安全防誤關，請向使用者再次確認「確定已經把瓦斯／爐火關掉了嗎？」，確認後才呼叫 confirmedEmergency=true 或請使用者直接按下畫面上的紅色「我已關火」按鈕。`;
     }
     handleConfirmStoveOff();
-    return '已確認關火並解除煮食看火守護。';
+    return '已確認關火並解除小灶神守護。';
   }, [handleConfirmStoveOff]);
 
   // Global cleanup on unmount

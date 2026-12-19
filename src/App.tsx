@@ -71,7 +71,7 @@ const AppShell: React.FC = () => {
           <Suspense
             fallback={
               <div className="flex-1 flex items-center justify-center text-sm text-zinc-500">
-                🔥 正在載入煮食看火守護...
+                🔥 正在載入小灶神...
               </div>
             }
           >
