@@ -13,6 +13,14 @@ interface ChangelogEntry {
 
 const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    version: 'v1.0.2',
+    date: '2026-12-19',
+    tag: '署名更新',
+    items: [
+      '更新首頁與更新日誌作者署名為「Cody老爹與AI協作 2026」。',
+    ],
+  },
+  {
     version: 'v1.0.1',
     date: '2026-12-19',
     tag: '版本管理',
@@ -112,7 +120,7 @@ const ChangelogModal: React.FC<ChangelogModalProps> = ({ open, onClose }) => {
             </h1>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               v{APP_VERSION}
-              {APP_BUILD_DATE ? ` · 建置於 ${APP_BUILD_DATE}` : ''} · Cody老爹+AI 製作
+              {APP_BUILD_DATE ? ` · 建置於 ${APP_BUILD_DATE}` : ''} · Cody老爹與AI協作 2026
             </p>
           </div>
         </div>
