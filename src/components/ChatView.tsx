@@ -41,7 +41,8 @@ import { useWakeLock } from '../hooks/useWakeLock';
 import { acquireMicLeaseReady, useMicLease } from '../utils/micCoordinator';
 import VoicePickerGrid from './VoicePickerGrid';
 import MicWaveformBar from './MicWaveformBar';
-import ChangelogModal, { APP_VERSION } from './ChangelogModal';
+
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
 import { cleanupCjkSpaces, toTaiwanTraditional } from '../utils/zhConvert';
 import {
     XIAOJIAREN_PERSONAS,
@@ -286,7 +287,6 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const [voiceConfig, setVoiceConfig] = useState<XiaoJiaRenVoiceConfig>(() => loadXiaoJiaRenVoiceConfig());
     const selectedVoice = voiceConfig.voiceName;
     const [showVoicePanel, setShowVoicePanel] = useState(false);
-    const [showChangelog, setShowChangelog] = useState(false);
 
     useEffect(() => {
         saveXiaoJiaRenVoiceConfig(voiceConfig);
@@ -2115,15 +2115,12 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 </p>
                             </div>
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => setShowChangelog(true)}
-                            className="px-1.5 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800/80 hover:bg-purple-500/20 border border-zinc-300/70 dark:border-zinc-700/80 text-[0.6875rem] font-mono text-zinc-600 dark:text-zinc-400 hover:text-purple-700 dark:hover:text-purple-200 transition-colors shrink-0 self-start mt-0.5"
-                            title="點擊查看版本資訊與更新日誌"
-                            aria-label={`版本 v${APP_VERSION}，點擊查看更新日誌`}
+                        <span
+                            className="px-1.5 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800/80 border border-zinc-300/70 dark:border-zinc-700/80 text-[0.6875rem] font-mono text-zinc-600 dark:text-zinc-400 shrink-0 self-start mt-0.5 select-none"
+                            aria-label={`目前版本 v${APP_VERSION}`}
                         >
                             v{APP_VERSION}
-                        </button>
+                        </span>
                     </div>
                     <div className="flex items-center gap-1.5 overflow-x-auto sm:overflow-visible sm:flex-wrap sm:justify-end min-w-0 pb-0.5 sm:pb-0 custom-scrollbar">
                         {/* Cooking Guard Button */}
@@ -3230,17 +3227,11 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     </div>
                 </form>
                 <div className="px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2 text-center">
-                    <button
-                        type="button"
-                        onClick={() => setShowChangelog(true)}
-                        className="text-[0.6875rem] text-zinc-500/90 dark:text-zinc-400/80 hover:text-purple-600 dark:hover:text-purple-300 transition-colors"
-                        title="點擊查看版本資訊與更新日誌"
-                    >
+                    <span className="text-[0.6875rem] text-zinc-500/90 dark:text-zinc-400/80 select-none">
                         v{APP_VERSION} · © 2026 Cody老爹與AI協作
-                    </button>
+                    </span>
                 </div>
             </div>
-            <ChangelogModal open={showChangelog} onClose={() => setShowChangelog(false)} />
         </div>
     );
 };
