@@ -3234,7 +3234,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         className="text-[0.6875rem] text-zinc-500/90 dark:text-zinc-400/80 hover:text-purple-600 dark:hover:text-purple-300 transition-colors"
                         title="點擊查看版本資訊與更新日誌"
                     >
-                        v{APP_VERSION} · Cody老爹與AI協作 2026
+                        v{APP_VERSION} · © 2026 Cody老爹與AI協作
                     </button>
                 </div>
             </div>
