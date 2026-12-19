@@ -13,6 +13,15 @@ interface ChangelogEntry {
 
 const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    version: 'v1.0.4',
+    date: '2026-12-19',
+    tag: '手機排版修正',
+    items: [
+      '修復手機首頁歡迎畫面上下被頂列與麥克風列遮擋的問題（改為 my-auto 防裁切置中＋緊湊手機版圖示與間距）。',
+      '微調手機版底部麥克風按鈕尺寸與輸入框提示文字，整體更清爽不重複。',
+    ],
+  },
+  {
     version: 'v1.0.3',
     date: '2026-12-19',
     tag: '署名微調',

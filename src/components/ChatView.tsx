@@ -2883,21 +2883,22 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             </div>
 
             {/* Chat Messages */}
-            <div ref={chatContainerRef} className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 custom-scrollbar z-10">
+            <div ref={chatContainerRef} className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4 space-y-4 custom-scrollbar z-10">
                 {messages.length === 0 && showSuggestions ? (
-                    <div className="flex flex-col items-center justify-center h-full gap-6">
+                    <div className="min-h-full flex flex-col items-center">
+                        <div className="my-auto w-full flex flex-col items-center gap-3.5 sm:gap-5 py-2 sm:py-4">
                         {/* Hero Section */}
-                        <div className="relative">
-                            <div className={`w-28 h-28 rounded-full bg-gradient-to-br from-purple-500/20 to-pink-500/20 border-2 ${isActive ? 'border-purple-400 animate-pulse' : 'border-purple-500/40'} flex items-center justify-center text-5xl transition-all`}>
+                        <div className="relative mt-2 sm:mt-3">
+                            <div className={`w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-purple-500/20 to-pink-500/20 border-2 ${isActive ? 'border-purple-400 animate-pulse' : 'border-purple-500/40'} flex items-center justify-center text-4xl sm:text-5xl transition-all`}>
                                 🏠
                             </div>
                             {/* Decorative rings */}
-                            <div className="absolute inset-[-8px] rounded-full border border-purple-500/15 animate-ping" style={{animationDuration: '3s'}}></div>
-                            <div className="absolute inset-[-16px] rounded-full border border-purple-500/10" style={{animationDuration: '4s'}}></div>
+                            <div className="absolute inset-[-6px] sm:inset-[-8px] rounded-full border border-purple-500/15 animate-ping" style={{animationDuration: '3s'}}></div>
+                            <div className="absolute inset-[-12px] sm:inset-[-16px] rounded-full border border-purple-500/10" style={{animationDuration: '4s'}}></div>
                         </div>
 
-                        <div className="text-center space-y-1">
-                            <p className="text-content text-base font-semibold">
+                        <div className="text-center space-y-1 px-1">
+                            <p className="text-content text-base font-semibold leading-snug">
                                 {(() => {
                                     const hr = new Date().getHours();
                                     const namePart = memoryStore.userNickname ? `${memoryStore.userNickname}，` : '';
@@ -2909,7 +2910,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 })()}
                             </p>
                             <p className="text-zinc-600 dark:text-zinc-300 text-xs">按下方的麥克風按鈕，像打電話一樣聊聊吧！</p>
-                            <p className="text-zinc-600 dark:text-zinc-400 text-xs">
+                            <p className="text-zinc-600 dark:text-zinc-400 text-xs leading-relaxed">
                                 {settings.apiKeys.gemini.trim()
                                     ? '也可以直接打字，或點上方「🧠 記憶」「📍 位置」「🎙️ 聲音設定」自訂體驗'
                                     : '首次使用請先點右上方「⚙️ 設定 Key」填入 Gemini API Key 並管理知識庫'}
@@ -2917,7 +2918,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         </div>
 
                         {/* Quick Suggestions */}
-                        <div className="flex flex-wrap justify-center gap-2 mt-1 max-w-md">
+                        <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 mt-0.5 max-w-md">
                             {[
                                 '這裡今天天氣如何？',
                                 '附近有什麼推薦美食？',
@@ -2927,7 +2928,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 <button
                                     key={q}
                                     onClick={() => sendTextMessage(q)}
-                                    className="px-3.5 py-1.5 text-xs font-medium bg-purple-500/15 text-purple-800 dark:text-purple-200 rounded-full border border-purple-500/30 hover:bg-purple-500/25 transition-colors"
+                                    className="px-3 sm:px-3.5 py-1.5 text-xs font-medium bg-purple-500/15 text-purple-800 dark:text-purple-200 rounded-full border border-purple-500/30 hover:bg-purple-500/25 transition-colors"
                                 >
                                     {q}
                                 </button>
@@ -2935,24 +2936,25 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                             <button
                                 type="button"
                                 onClick={() => openSettingsDrawer('profiles')}
-                                className="px-3.5 py-1.5 text-xs font-medium bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 rounded-full border border-indigo-500/35 hover:bg-indigo-500/25 transition-colors"
+                                className="px-3 sm:px-3.5 py-1.5 text-xs font-medium bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 rounded-full border border-indigo-500/35 hover:bg-indigo-500/25 transition-colors"
                             >
                                 📂 知識庫文件管理
                             </button>
                             <button
                                 type="button"
                                 onClick={() => openOnboarding()}
-                                className="px-3.5 py-1.5 text-xs font-medium bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 rounded-full border border-emerald-500/35 hover:bg-emerald-500/25 transition-colors"
+                                className="px-3 sm:px-3.5 py-1.5 text-xs font-medium bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 rounded-full border border-emerald-500/35 hover:bg-emerald-500/25 transition-colors"
                             >
                                 🧭 新手設定精靈
                             </button>
                             <button
                                 type="button"
                                 onClick={() => openGuide('overview')}
-                                className="px-3.5 py-1.5 text-xs font-medium bg-blue-500/15 text-blue-800 dark:text-blue-200 rounded-full border border-blue-500/35 hover:bg-blue-500/25 transition-colors"
+                                className="px-3 sm:px-3.5 py-1.5 text-xs font-medium bg-blue-500/15 text-blue-800 dark:text-blue-200 rounded-full border border-blue-500/35 hover:bg-blue-500/25 transition-colors"
                             >
                                 📖 圖文操作說明
                             </button>
+                        </div>
                         </div>
                     </div>
                 ) : (
@@ -3028,11 +3030,11 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 />
 
                 {/* Large Mic Button */}
-                <div className={`flex justify-center ${isConnected ? 'py-2.5 pb-1.5' : 'py-4 pb-2'}`}>
+                <div className={`flex justify-center ${isConnected ? 'py-2 pb-1' : 'py-2.5 pb-1.5 sm:py-4 sm:pb-2'}`}>
                     <button
                         onClick={toggleConnection}
                         aria-label={isConnected ? '結束語音對話' : isConnecting ? '連線中' : '開始語音對話'}
-                        className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${
+                        className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center transition-all duration-300 ${
                             isConnected
                                 ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-lg shadow-red-500/40 hover:shadow-red-500/60 scale-110'
                                 : isConnecting
@@ -3212,8 +3214,8 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 pendingMedia.length > 0
                                     ? '想問什麼都可以（留空也會自動幫你重點分析）...'
                                     : isConnected
-                                      ? '也可以打字或點左邊 📷 拍照片／短影片...'
-                                      : '輸入文字，或點左邊 📷 上傳照片／短影片...'
+                                      ? '也可以打字，或上傳照片／短影片...'
+                                      : '輸入文字，或上傳照片／短影片...'
                             }
                             className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl pl-12 pr-12 py-2.5 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all shadow-sm text-sm text-content placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
                         />
