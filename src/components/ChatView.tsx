@@ -41,6 +41,7 @@ import { useWakeLock } from '../hooks/useWakeLock';
 import { acquireMicLeaseReady, useMicLease } from '../utils/micCoordinator';
 import VoicePickerGrid from './VoicePickerGrid';
 import MicWaveformBar from './MicWaveformBar';
+import ChangelogModal, { APP_VERSION } from './ChangelogModal';
 import { cleanupCjkSpaces, toTaiwanTraditional } from '../utils/zhConvert';
 import {
     XIAOJIAREN_PERSONAS,
@@ -285,6 +286,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const [voiceConfig, setVoiceConfig] = useState<XiaoJiaRenVoiceConfig>(() => loadXiaoJiaRenVoiceConfig());
     const selectedVoice = voiceConfig.voiceName;
     const [showVoicePanel, setShowVoicePanel] = useState(false);
+    const [showChangelog, setShowChangelog] = useState(false);
 
     useEffect(() => {
         saveXiaoJiaRenVoiceConfig(voiceConfig);
@@ -2087,31 +2089,42 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             {/* Header */}
             <div className="shrink-0 px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 border-b border-zinc-200 dark:border-zinc-800/70 z-10 bg-surface/85 backdrop-blur-md">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setShowMemoryPanel(false);
-                            setShowLocationPanel(false);
-                            setShowVoicePanel(false);
-                            if (chatContainerRef.current) {
-                                chatContainerRef.current.scrollTo({ top: chatContainerRef.current.scrollHeight, behavior: 'smooth' });
-                            }
-                        }}
-                        className="flex items-center gap-2.5 min-w-0 shrink-0 text-left rounded-xl p-0.5 -m-0.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors"
-                        title="回到首頁對話畫面"
-                        aria-label="回到首頁"
-                    >
-                        <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg text-lg shrink-0 ${isActive ? 'shadow-purple-500/50 animate-pulse' : 'shadow-purple-500/30'}`}>
-                            🏠
-                        </div>
-                        <div className="min-w-0">
-                            <h2 className="text-base font-bold text-content truncate leading-tight">{settings.appName || '小家人'}</h2>
-                            <p className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5 truncate">
-                                <span className={`w-2 h-2 rounded-full inline-block shrink-0 ${isConnected ? 'bg-green-500' : isConnecting ? 'bg-amber-400 animate-pulse' : 'bg-zinc-500 dark:bg-zinc-400'}`}></span>
-                                {isConnected ? '🎙️ 語音對話中...' : isConnecting ? '🔄 連線中...' : '點擊麥克風開始語音聊天 💜'}
-                            </p>
-                        </div>
-                    </button>
+                    <div className="flex items-center gap-2 min-w-0 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setShowMemoryPanel(false);
+                                setShowLocationPanel(false);
+                                setShowVoicePanel(false);
+                                if (chatContainerRef.current) {
+                                    chatContainerRef.current.scrollTo({ top: chatContainerRef.current.scrollHeight, behavior: 'smooth' });
+                                }
+                            }}
+                            className="flex items-center gap-2.5 min-w-0 text-left rounded-xl p-0.5 -m-0.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors"
+                            title="回到首頁對話畫面"
+                            aria-label="回到首頁"
+                        >
+                            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg text-lg shrink-0 ${isActive ? 'shadow-purple-500/50 animate-pulse' : 'shadow-purple-500/30'}`}>
+                                🏠
+                            </div>
+                            <div className="min-w-0">
+                                <h2 className="text-base font-bold text-content truncate leading-tight">{settings.appName || '小家人'}</h2>
+                                <p className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5 truncate">
+                                    <span className={`w-2 h-2 rounded-full inline-block shrink-0 ${isConnected ? 'bg-green-500' : isConnecting ? 'bg-amber-400 animate-pulse' : 'bg-zinc-500 dark:bg-zinc-400'}`}></span>
+                                    {isConnected ? '🎙️ 語音對話中...' : isConnecting ? '🔄 連線中...' : '點擊麥克風開始語音聊天 💜'}
+                                </p>
+                            </div>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setShowChangelog(true)}
+                            className="px-1.5 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800/80 hover:bg-purple-500/20 border border-zinc-300/70 dark:border-zinc-700/80 text-[0.6875rem] font-mono text-zinc-600 dark:text-zinc-400 hover:text-purple-700 dark:hover:text-purple-200 transition-colors shrink-0 self-start mt-0.5"
+                            title="點擊查看版本資訊與更新日誌"
+                            aria-label={`版本 v${APP_VERSION}，點擊查看更新日誌`}
+                        >
+                            v{APP_VERSION}
+                        </button>
+                    </div>
                     <div className="flex items-center gap-1.5 overflow-x-auto sm:overflow-visible sm:flex-wrap sm:justify-end min-w-0 pb-0.5 sm:pb-0 custom-scrollbar">
                         {/* Cooking Guard Button */}
                         {onOpenCookingGuard && (
@@ -3117,7 +3130,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 </div>
 
                 {/* Text input + Ephemeral Photo/Short-Video Upload — always available */}
-                <form onSubmit={handleSubmit} className="px-4 sm:px-6 py-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:py-2 md:pb-3 space-y-2">
+                <form onSubmit={handleSubmit} className="px-4 sm:px-6 pt-2 pb-1 space-y-2">
                     <input
                         ref={mediaInputRef}
                         type="file"
@@ -3214,7 +3227,18 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         </button>
                     </div>
                 </form>
+                <div className="px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2 text-center">
+                    <button
+                        type="button"
+                        onClick={() => setShowChangelog(true)}
+                        className="text-[0.6875rem] text-zinc-500/90 dark:text-zinc-400/80 hover:text-purple-600 dark:hover:text-purple-300 transition-colors"
+                        title="點擊查看版本資訊與更新日誌"
+                    >
+                        v{APP_VERSION} · Cody老爹+AI 製作
+                    </button>
+                </div>
             </div>
+            <ChangelogModal open={showChangelog} onClose={() => setShowChangelog(false)} />
         </div>
     );
 };
