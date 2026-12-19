@@ -45,6 +45,76 @@ dialog[open].modal-sheet {
   flex-direction: column;
 }
 
+/* Cooking Guard gas stove flame animations */
+@keyframes flame-flicker {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25% { transform: scale(1.06, 0.94) skewX(-2deg); }
+  50% { transform: scale(0.95, 1.09) skewX(2deg); }
+  75% { transform: scale(1.04, 0.97) skewX(-1deg); }
+}
+
+@keyframes flame-core {
+  0%, 100% { opacity: 0.9; transform: scaleY(1); }
+  50% { opacity: 1; transform: scaleY(1.12); }
+}
+
+@keyframes flame-glow {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 0.95; transform: scale(1.08); }
+}
+
+@keyframes flame-spark-1 {
+  0% { opacity: 0; transform: translateY(10px) scale(0.6); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-20px) scale(1.15); }
+}
+
+@keyframes flame-spark-2 {
+  0% { opacity: 0; transform: translateY(14px) translateX(0px) scale(0.5); }
+  45% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateY(-24px) translateX(5px) scale(1.1); }
+}
+
+@keyframes steam-rise {
+  0% { opacity: 0; transform: translateY(6px) scaleX(0.9); }
+  35% { opacity: 0.45; }
+  100% { opacity: 0; transform: translateY(-22px) scaleX(1.25); }
+}
+
+.animate-flame-flicker {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: flame-flicker 0.9s ease-in-out infinite;
+}
+
+.animate-flame-flicker-fast {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: flame-flicker 0.48s ease-in-out infinite;
+}
+
+.animate-flame-core {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: flame-core 0.72s ease-in-out infinite;
+}
+
+.animate-flame-glow {
+  animation: flame-glow 2.2s ease-in-out infinite;
+}
+
+.animate-flame-spark-1 {
+  animation: flame-spark-1 1.7s ease-out infinite;
+}
+
+.animate-flame-spark-2 {
+  animation: flame-spark-2 2.1s ease-out infinite;
+}
+
+.animate-steam-rise {
+  animation: steam-rise 2.6s ease-out infinite;
+}
+
 h1, h2, h3, h4 {
   text-wrap: balance;
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { formatCountdown, useCookingGuard } from '../contexts/CookingGuardContext';
 import { COOKING_LANGUAGES } from '../utils/cookingGuardI18n';
 import CookingGuardSettingsView from './CookingGuardSettingsView';
+import CookingFlameAnimation from './CookingFlameAnimation';
 
 interface CookingGuardViewProps {
   onGoHome: () => void;
@@ -85,8 +86,13 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
           onClick={() => setIsDimmed(false)}
           className="fixed inset-0 z-[90] bg-black/95 flex flex-col items-center justify-center gap-4 text-zinc-400 p-6"
         >
-          <span className="text-4xl animate-pulse" aria-hidden="true">🔥</span>
-          <p className="text-5xl font-mono font-bold text-amber-400/80 tabular-nums">
+          <CookingFlameAnimation
+            size="md"
+            active
+            urgent={remainingSeconds <= 60}
+            progressPercent={progress}
+          />
+          <p className={`text-5xl font-mono font-bold tabular-nums ${remainingSeconds <= 60 ? 'text-red-400' : 'text-amber-400/85'}`}>
             {formatCountdown(remainingSeconds)}
           </p>
           <p className="text-sm">{activeTask.icon} {activeTask.label}</p>
@@ -157,6 +163,15 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
 
           {!isRunning ? (
             <>
+              {/* Ambient idle gas stove pilot preview */}
+              <div className="flex flex-col items-center justify-center py-1">
+                <CookingFlameAnimation
+                  size="md"
+                  active={false}
+                  statusLabel={t.title}
+                />
+              </div>
+
               {/* Step 1: Task Cards */}
               <section className="p-4 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-3 shadow-sm">
                 <h2 className="text-sm font-bold text-content">{t.step1}</h2>
@@ -262,15 +277,33 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
             </>
           ) : (
             /* Active Guard Running View */
-            <section className="p-6 rounded-3xl bg-surface border-2 border-amber-500/60 shadow-xl space-y-5 text-center animate-fade-in-up">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-800 dark:text-amber-200 text-sm font-bold">
+            <section className={`p-6 rounded-3xl bg-surface border-2 shadow-xl space-y-4 text-center animate-fade-in-up transition-colors ${
+              remainingSeconds <= 60 ? 'border-red-500/80 shadow-red-500/20' : 'border-amber-500/60'
+            }`}>
+              <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-sm font-bold ${
+                remainingSeconds <= 60
+                  ? 'bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300'
+                  : 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-200'
+              }`}>
                 <span className="animate-pulse">🔥</span>
                 <span>{activeTask.icon} {activeTask.label}</span>
               </div>
 
+              <CookingFlameAnimation
+                size="lg"
+                active
+                urgent={remainingSeconds <= 60}
+                progressPercent={progress}
+                statusLabel={t.runningTitle}
+              />
+
               <div className="space-y-1">
                 <p className="text-xs text-zinc-500 font-medium">{t.remainingLabel}</p>
-                <p className="text-6xl sm:text-7xl font-mono font-extrabold text-amber-600 dark:text-amber-400 tabular-nums tracking-tight">
+                <p className={`text-6xl sm:text-7xl font-mono font-extrabold tabular-nums tracking-tight ${
+                  remainingSeconds <= 60
+                    ? 'text-red-600 dark:text-red-400 animate-pulse'
+                    : 'text-amber-600 dark:text-amber-400'
+                }`}>
                   {formatCountdown(remainingSeconds)}
                 </p>
                 <p className="text-xs text-zinc-500">{t.elapsed(formatCountdown(elapsedSeconds))}</p>
