@@ -45,22 +45,24 @@ dialog[open].modal-sheet {
   flex-direction: column;
 }
 
-/* Cooking Guard gas stove flame animations */
+/* Cooking Guard / 小灶神 gas stove flame animations (vivid, clearly visible motion) */
 @keyframes flame-flicker {
-  0%, 100% { transform: scale(1, 1) skewX(0deg); }
-  25% { transform: scale(1.06, 0.94) skewX(-2deg); }
-  50% { transform: scale(0.95, 1.09) skewX(2deg); }
-  75% { transform: scale(1.04, 0.97) skewX(-1deg); }
+  0%, 100% { transform: scale(1, 0.96) skewX(0deg); opacity: 0.94; }
+  20% { transform: scale(1.1, 1.16) skewX(-5deg); opacity: 1; }
+  45% { transform: scale(0.92, 0.84) skewX(5deg); opacity: 0.88; }
+  70% { transform: scale(1.08, 1.22) skewX(-4deg); opacity: 1; }
+  88% { transform: scale(0.96, 0.9) skewX(3deg); opacity: 0.92; }
 }
 
 @keyframes flame-core {
-  0%, 100% { opacity: 0.9; transform: scaleY(1); }
-  50% { opacity: 1; transform: scaleY(1.12); }
+  0%, 100% { opacity: 0.85; transform: scale(0.94, 0.9); }
+  40% { opacity: 1; transform: scale(1.08, 1.24); }
+  75% { opacity: 0.92; transform: scale(0.98, 1.02); }
 }
 
 @keyframes flame-glow {
-  0%, 100% { opacity: 0.55; transform: scale(0.96); }
-  50% { opacity: 0.95; transform: scale(1.08); }
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.14); }
 }
 
 @keyframes flame-spark-1 {
@@ -155,11 +157,29 @@ p, li {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *:not(.animate-flame-flicker):not(.animate-flame-flicker-fast):not(.animate-flame-core):not(.animate-flame-glow):not(.animate-flame-spark-1):not(.animate-flame-spark-2):not(.animate-steam-rise):not(.animate-steam-plume):not(.animate-steam-plume-fast),
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Keep stove-status flame & steam gently alive even when OS reduced-motion is enabled */
+  .animate-flame-flicker,
+  .animate-flame-flicker-fast,
+  .animate-flame-core,
+  .animate-flame-glow {
+    animation-duration: 1.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .animate-steam-rise,
+  .animate-steam-plume,
+  .animate-steam-plume-fast {
+    animation-duration: 3.6s !important;
+    animation-iteration-count: infinite !important;
   }
 }
 
