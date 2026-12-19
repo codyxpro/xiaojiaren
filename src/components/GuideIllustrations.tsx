@@ -70,7 +70,8 @@ export const InterfaceOverviewIllustration: React.FC = () => (
 
     {/* Brand */}
     <circle cx="38" cy="33" r="14" fill="url(#ui-mic)" />
-    <text x="38" y="38" textAnchor="middle" fontSize="13">🏠</text>
+    <path d="M31 33.5L38 27L45 33.5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M33.5 32.5V39.5H42.5V32.5" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     <text x="60" y="31" fill="#f1f5f9" fontSize="12" fontWeight="700">小家人</text>
     <circle cx="63" cy="43" r="3" fill="#22c55e" />
     <text x="70" y="46" fill="#94a3b8" fontSize="8.5">點擊麥克風開始語音聊天</text>

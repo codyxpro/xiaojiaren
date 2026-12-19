@@ -95,7 +95,7 @@ const UserGuideModal: React.FC = () => {
       closedby="any"
       aria-labelledby="user-guide-title"
       onClose={() => closeGuide()}
-      className="modal-sheet w-[calc(100%-1.5rem)] max-w-3xl max-h-[90dvh] m-auto p-0 rounded-2xl bg-surface text-content border border-zinc-200 dark:border-zinc-700/80 shadow-2xl overflow-hidden"
+      className="modal-sheet w-[calc(100%-1.5rem)] max-w-4xl max-h-[90dvh] m-auto p-0 rounded-2xl bg-surface text-content border border-zinc-200 dark:border-zinc-700/80 shadow-2xl overflow-hidden"
     >
       {/* Header */}
       <div className="shrink-0 px-5 pt-4 pb-3 border-b border-zinc-200 dark:border-zinc-800 bg-background/70 space-y-3">
@@ -125,8 +125,8 @@ const UserGuideModal: React.FC = () => {
           </button>
         </div>
 
-        {/* Section Tabs */}
-        <nav aria-label="說明書章節" className="flex gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
+        {/* Section Tabs (wrap cleanly so no tab is clipped even at 120%–150% font scale) */}
+        <nav aria-label="說明書章節" className="flex flex-wrap gap-1.5">
           {GUIDE_SECTIONS.map((sec) => {
             const active = activeTab === sec.id;
             return (
@@ -134,7 +134,7 @@ const UserGuideModal: React.FC = () => {
                 key={sec.id}
                 type="button"
                 onClick={() => handleSelectTab(sec.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 border ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 border ${
                   active
                     ? 'bg-primary text-white border-primary shadow-sm'
                     : 'bg-surface/80 dark:bg-zinc-900/70 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-primary/50'
