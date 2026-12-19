@@ -774,7 +774,16 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 .slice(-8)
                 .map((m) => `${m.role === 'user' ? '使用者' : assistantName}: ${m.text}`);
 
-            const attemptConnect = async (kIdx: number, mIdx: number, useSearchTool = true, useRealtimeConfig = true) => {
+            let autoReconnectCount = 0;
+            const MAX_AUTO_RECONNECTS = 2;
+
+            const attemptConnect = async (
+                kIdx: number,
+                mIdx: number,
+                useSearchTool = true,
+                useRealtimeConfig = true,
+                useFunctionTools = true
+            ) => {
                 if (userStoppedRef.current) return;
                 const gen = ++connectionGenRef.current;
                 const apiKey = keys[kIdx];
@@ -819,13 +828,11 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         : ActivityHandling.START_OF_ACTIVITY_INTERRUPTS,
                             };
                 }
-                if (useSearchTool) {
-                    config.tools = [
-                        { googleSearch: {} },
-                        { functionDeclarations: COOKING_GUARD_TOOL_DECLARATIONS },
-                    ];
-                } else {
-                    config.tools = [{ functionDeclarations: COOKING_GUARD_TOOL_DECLARATIONS }];
+                const toolsList: any[] = [];
+                if (useSearchTool) toolsList.push({ googleSearch: {} });
+                if (useFunctionTools) toolsList.push({ functionDeclarations: COOKING_GUARD_TOOL_DECLARATIONS });
+                if (toolsList.length > 0) {
+                    config.tools = toolsList;
                 }
 
                 const sessionPromise = ai.live.connect({
@@ -854,7 +861,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 setIsWaitingManualReply(false);
                                 setHasPendingUserSpeech(false);
                                 setConnectionState(ConnectionState.CONNECTED);
-                                console.log(`[ChatLive] Connected: model=${modelName}, mode=${useRealtimeConfig ? requestedTurnMode : 'auto'}, search=${useSearchTool}, vad=${useRealtimeConfig}`);
+                                console.log(`[ChatLive] Connected: model=${modelName}, mode=${useRealtimeConfig ? requestedTurnMode : 'auto'}, search=${useSearchTool}, tools=${useFunctionTools}, vad=${useRealtimeConfig}`);
 
                                 if (activeTurnDetectModeRef.current === 'manual') {
                                     void sessionPromise
@@ -880,7 +887,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         },
                         onclose: (e: CloseEvent) => {
                             if (connectionGenRef.current !== gen) return;
-                            console.warn(`[ChatLive] Closed (${modelName}, search=${useSearchTool}, vad=${useRealtimeConfig}). Code: ${e.code}, Reason: "${e.reason}"`);
+                            console.warn(`[ChatLive] Closed (${modelName}, search=${useSearchTool}, tools=${useFunctionTools}, vad=${useRealtimeConfig}). Code: ${e.code}, Reason: "${e.reason}"`);
                             activeRef.current = false;
                             try { sessionRef.current?.close?.(); } catch {}
                             sessionRef.current = null;
@@ -891,25 +898,32 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                             }
 
                             const configRejected = isAudioConfigUnsupportedError(e.code, e.reason);
+                            const isTransientDrop = e.code === 1006 || e.code === 1008 || e.code === 1011 || e.code === 1012 || e.code === 1013;
+
                             if (!setupCompletedRef.current || configRejected) {
+                                if (useFunctionTools) {
+                                    console.warn(`[ChatLive] Retrying ${modelName} without functionDeclarations (local command fallback stays active)...`);
+                                    void attemptConnect(kIdx, mIdx, useSearchTool, useRealtimeConfig, false);
+                                    return;
+                                }
                                 if (useRealtimeConfig) {
                                     console.warn(`[ChatLive] Retrying ${modelName} without realtimeInputConfig for compatibility...`);
-                                    void attemptConnect(kIdx, mIdx, useSearchTool, false);
+                                    void attemptConnect(kIdx, mIdx, useSearchTool, false, false);
                                     return;
                                 }
                                 if (mIdx + 1 < candidates.length) {
                                     console.warn(`[ChatLive] Model rejected (${e.reason || e.code}), trying fallback model: ${candidates[mIdx + 1]}`);
-                                    void attemptConnect(kIdx, mIdx + 1, useSearchTool, true);
+                                    void attemptConnect(kIdx, mIdx + 1, useSearchTool, true, true);
                                     return;
                                 }
                                 if (useSearchTool) {
-                                    console.warn(`[ChatLive] Retrying ${candidates[0]} without googleSearch tool for audio/tool compatibility...`);
-                                    void attemptConnect(kIdx, 0, false, true);
+                                    console.warn(`[ChatLive] Retrying ${candidates[0]} without googleSearch tool for audio compatibility...`);
+                                    void attemptConnect(kIdx, 0, false, true, false);
                                     return;
                                 }
                                 if (kIdx + 1 < keys.length) {
                                     console.warn(`[ChatLive] Trying next API key...`);
-                                    void attemptConnect(kIdx + 1, 0, true, true);
+                                    void attemptConnect(kIdx + 1, 0, true, true, true);
                                     return;
                                 }
                                 const detail = e.reason ? `${e.reason} (Code ${e.code})` : `WebSocket 關閉 (Code ${e.code})`;
@@ -925,13 +939,33 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 return;
                             }
 
+                            // Auto-reconnect seamlessly on transient mid-session drops (including Gemini preview 1008 auth drops)
+                            if (isTransientDrop && autoReconnectCount < MAX_AUTO_RECONNECTS && mediaStreamRef.current) {
+                                autoReconnectCount += 1;
+                                const nextModelIdx = e.code === 1008 && mIdx + 1 < candidates.length ? mIdx + 1 : mIdx;
+                                const nextUseTools = e.code === 1008 ? false : useFunctionTools;
+                                setMemoryNotice(`🔄 語音連線波動 (Code ${e.code})，正在自動接續對話 (${autoReconnectCount}/${MAX_AUTO_RECONNECTS})...`);
+                                setConnectionState(ConnectionState.CONNECTING);
+                                window.setTimeout(() => {
+                                    if (!userStoppedRef.current && mediaStreamRef.current) {
+                                        void attemptConnect(kIdx, nextModelIdx, useSearchTool, useRealtimeConfig, nextUseTools);
+                                    }
+                                }, 700);
+                                return;
+                            }
+
                             setConnectionState(ConnectionState.DISCONNECTED);
                             if (e.code !== 1000) {
-                                const reasonDetail = e.reason ? `${e.reason} (Code ${e.code})` : `連線逾時或網路中斷 (Code ${e.code})`;
+                                const friendlyReason =
+                                    e.code === 1008 || /missing required authentication|oauth/i.test(e.reason || '')
+                                        ? `Google 預覽伺服器暫時中斷連線或金鑰權限異常 (Code ${e.code})。建議至「系統設定」改選「Gemini 3.8 Live」或確認 API Key 狀態`
+                                        : e.reason
+                                            ? `${e.reason} (Code ${e.code})`
+                                            : `連線逾時或網路中斷 (Code ${e.code})`;
                                 setMessages(prev => [...prev, {
                                     id: Date.now().toString(),
                                     role: 'ai',
-                                    text: `語音連線已中斷 (${modelName})：${reasonDetail}，請再點擊麥克風繼續對話。`,
+                                    text: `語音連線已中斷 (${modelName})：${friendlyReason}，請再點擊麥克風繼續對話。`,
                                     timestamp: Date.now()
                                 }]);
                             }
@@ -942,7 +976,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                             if (connectionGenRef.current !== gen) return;
                             const errMsg = err?.message || err?.toString() || 'Unknown error';
                             console.error(`[ChatLive] Error (${modelName}):`, errMsg);
-                            const hasMoreFallbacks = useRealtimeConfig || mIdx + 1 < candidates.length || useSearchTool || kIdx + 1 < keys.length;
+                            const hasMoreFallbacks = useFunctionTools || useRealtimeConfig || mIdx + 1 < candidates.length || useSearchTool || kIdx + 1 < keys.length;
                             if ((!setupCompletedRef.current || isAudioConfigUnsupportedError(undefined, errMsg)) && hasMoreFallbacks) {
                                 return; // Let onclose advance fallback cleanly
                             }
