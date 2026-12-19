@@ -160,6 +160,7 @@ const buildSystemPrompt = (
 - 你具備即時控制「小灶神」的能力（啟動計時、**設定或關閉「每幾分鐘溫馨提醒」**、查詢剩餘時間、延長分鐘數、確認關火解除）。
 - 當使用者提到小灶神、看火、煮湯、燉肉、燒開水、煎炒計時、**「每 X 分鐘提醒」「隔 X 分鐘提醒」「關閉中途提醒」** 或查詢／延長／關火時，請優先呼叫對應工具（\`start_cooking_guard\`、\`set_cooking_guard_reminder\`、\`get_cooking_guard_status\`、\`extend_cooking_guard\`、\`stop_cooking_guard\`）。
 - **安全原則**：若小灶神警報正在響起，解除前務必先問使用者「確定已經把瓦斯／爐火關掉了嗎？」，待使用者二次明確確認才解除！
+- 呼叫小灶神工具後，**只需簡短親切地口頭確認一次**，切勿重複複述相同句子兩遍。
 
 ## 目前時間：
 ${nowStr}
@@ -291,6 +292,45 @@ const extractIntervalReminderFromText = (text: string): number | null => {
         return parseSpokenMinuteNumber(shortM[1]);
     }
     return null;
+};
+
+/**
+ * Safely merges a Gemini Live streaming transcription chunk, defending against
+ * cumulative snapshots or repeated full-utterance replays (especially after toolCall).
+ */
+const mergeLiveTranscriptChunk = (accumulated: string, incoming: string): string => {
+    if (!incoming) return accumulated;
+    if (!accumulated) return incoming;
+    const accTrim = accumulated.trim();
+    const incTrim = incoming.trim();
+    if (!incTrim) return accumulated;
+    // Exact full replay of what we already accumulated
+    if (accTrim.length >= 6 && incTrim === accTrim) return accumulated;
+    // Cumulative snapshot that starts with the entire accumulated text
+    if (accTrim.length >= 6 && incTrim.startsWith(accTrim)) return incoming;
+    // Trailing duplicate sentence/clause replayed verbatim
+    if (incTrim.length >= 10 && accTrim.endsWith(incTrim)) return accumulated;
+    return accumulated + incoming;
+};
+
+/**
+ * Collapses accidental exact `A + A` duplicated model replies into a single `A`.
+ */
+const collapseExactDuplicatedReply = (text: string): string => {
+    const t = text.trim();
+    if (t.length < 16) return t;
+    // Check exact midpoint split and +/- 1 char around optional whitespace separator
+    const mid = Math.floor(t.length / 2);
+    for (let offset = -1; offset <= 1; offset++) {
+        const idx = mid + offset;
+        if (idx <= 8 || idx >= t.length - 8) continue;
+        const left = t.slice(0, idx).trim();
+        const right = t.slice(idx).trim();
+        if (left.length >= 8 && left === right) {
+            return left;
+        }
+    }
+    return t;
 };
 
 const isMobileAudioEnv = (): boolean => {
@@ -1400,12 +1440,17 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             }]);
         }
 
-        // Input transcription (user speech) — convert incoming chunk only while streaming to avoid O(N²) UI stalls
+        // Input transcription (user speech) — merge safely to prevent duplicate replay
         if (message.serverContent?.inputTranscription) {
             const text = message.serverContent.inputTranscription.text;
             if (typeof text === 'string' && text.length > 0) {
-                rawInputRef.current += text;
-                currentInputRef.current = cleanupCjkSpaces(currentInputRef.current + toTaiwanTraditional(text));
+                const nextRawInput = mergeLiveTranscriptChunk(rawInputRef.current, text);
+                if (nextRawInput !== rawInputRef.current) {
+                    rawInputRef.current = nextRawInput;
+                    currentInputRef.current = collapseExactDuplicatedReply(
+                        cleanupCjkSpaces(toTaiwanTraditional(nextRawInput))
+                    );
+                }
                 setHasPendingUserSpeech(true);
 
                 // Update partial message
@@ -1433,8 +1478,13 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             turnCompletedForCurrentReplyRef.current = false;
             const text = message.serverContent.outputTranscription.text;
             if (typeof text === 'string' && text.length > 0) {
-                rawOutputRef.current += text;
-                currentOutputRef.current = cleanupCjkSpaces(currentOutputRef.current + toTaiwanTraditional(text));
+                const nextRawOutput = mergeLiveTranscriptChunk(rawOutputRef.current, text);
+                if (nextRawOutput !== rawOutputRef.current) {
+                    rawOutputRef.current = nextRawOutput;
+                    currentOutputRef.current = collapseExactDuplicatedReply(
+                        cleanupCjkSpaces(toTaiwanTraditional(nextRawOutput))
+                    );
+                }
 
                 setMessages(prev => {
                     const last = prev[prev.length - 1];
@@ -1478,7 +1528,9 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             setHasPendingUserSpeech(false);
             setIsWaitingManualReply(false);
             const finalInputText = rawInputRef.current ? toTaiwanTraditional(rawInputRef.current) : '';
-            const finalOutputText = rawOutputRef.current ? toTaiwanTraditional(rawOutputRef.current) : '';
+            const finalOutputText = rawOutputRef.current
+                ? collapseExactDuplicatedReply(cleanupCjkSpaces(toTaiwanTraditional(rawOutputRef.current)))
+                : '';
 
             // Fallback intent matcher on user's voice transcript in case the Live model replied
             // conversationally without emitting a toolCall (e.g. saying "我關火了" during chat).
@@ -1679,7 +1731,9 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
 
             // Preserve the partial AI message that was already spoken/displayed
             // Instead of removing it, finalize it with a truncation marker
-            const finalInterrupted = rawOutputRef.current ? toTaiwanTraditional(rawOutputRef.current) : currentOutputRef.current;
+            const finalInterrupted = rawOutputRef.current
+                ? collapseExactDuplicatedReply(cleanupCjkSpaces(toTaiwanTraditional(rawOutputRef.current)))
+                : collapseExactDuplicatedReply(currentOutputRef.current);
             if (finalInterrupted.trim()) {
                 setMessages(prev => {
                     const last = prev[prev.length - 1];

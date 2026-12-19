@@ -2,6 +2,10 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.0.16 — 2026-12-19（修復語音回覆內容重複兩次）
+- 新增 `mergeLiveTranscriptChunk` 與 `collapseExactDuplicatedReply` 去重防護，防止 Gemini Live 在呼叫小灶神工具後重送完整逐字稿或累積快照導致對話泡泡出現兩遍相同句子。
+- 系統提示詞補充：呼叫小灶神工具後僅需簡短親切確認一次，不重複複述。
+
 ## v1.0.15 — 2026-12-19（小家人支援語音與文字設定小灶神「每幾分鐘提醒」）
 - `CookingGuardContext` 新增 **`setMidwayReminderByTool`** 並擴充 **`startGuardByTool`** 支援選填 `midwayMinutes`（`1–60` 啟用並設定間隔、`0` 關閉間隔提醒）。
 - `ChatView` 新增 **`set_cooking_guard_reminder`** Gemini Live 工具宣告，並在 `turnComplete` 語音備援與文字指令比對中同步支援「**每 3 分鐘提醒**」「**隔五分鐘提醒一次**」「**幫我燉肉 20 分鐘，每 5 分鐘提醒**」「**關閉中途提醒**」（含國字數字 `一～三十` 解析）。
