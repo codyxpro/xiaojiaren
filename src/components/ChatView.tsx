@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { ActivityHandling, EndSensitivity, GoogleGenAI, LiveServerMessage, Modality, StartSensitivity, Type } from '@google/genai';
 import { formatCountdown, useCookingGuard } from '../contexts/CookingGuardContext';
+import { isVoiceDismissCommandForLang } from '../utils/cookingGuardI18n';
 import { createPcmBlob, base64ToBytes, decodePcm16Sync, downsampleBuffer, requestMicrophoneStream, connectSilentAudioSink } from '../utils/audioUtils';
 import { parseApiKeys, getLiveModelCandidates, isAudioConfigUnsupportedError } from '../utils/liveHelpers';
 import { UserLocation, TAIWAN_QUICK_LOCATIONS, loadUserLocation, saveUserLocation, detectCurrentLocation, applyManualLocation } from '../utils/locationUtils';
@@ -317,6 +318,8 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const lastResumeAttemptMsRef = useRef(0);
     const silenceBufRef = useRef<Float32Array | null>(null);
     const rearmManualTurnRef = useRef<() => void>(() => {});
+    const cookingToolCalledInTurnRef = useRef(false);
+    const pendingAlarmVoiceConfirmAtRef = useRef(0);
     const [isAiSpeaking, setIsAiSpeaking] = useState(false);
     const [isWaitingManualReply, setIsWaitingManualReply] = useState(false);
     const [hasPendingUserSpeech, setHasPendingUserSpeech] = useState(false);
@@ -1210,6 +1213,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         // C-Plan: Handle Gemini Live Function Calling for Cooking Guard
         const toolCall = (message as any).toolCall;
         if (toolCall && Array.isArray(toolCall.functionCalls) && toolCall.functionCalls.length > 0 && sessionRef.current) {
+            cookingToolCalledInTurnRef.current = true;
             const responses = toolCall.functionCalls.map((fc: any) => {
                 const name = String(fc?.name || '');
                 const args = (fc?.args && typeof fc.args === 'object') ? fc.args : {};
@@ -1334,6 +1338,54 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             setIsWaitingManualReply(false);
             const finalInputText = rawInputRef.current ? toTaiwanTraditional(rawInputRef.current) : '';
             const finalOutputText = rawOutputRef.current ? toTaiwanTraditional(rawOutputRef.current) : '';
+
+            // Fallback intent matcher on user's voice transcript in case the Live model replied
+            // conversationally without emitting a toolCall (e.g. saying "我關火了" during chat).
+            if (finalInputText && !cookingToolCalledInTurnRef.current) {
+                const cg = cookingGuardRef.current;
+                const cleanUtterance = finalInputText.replace(/[，,。！？!?、\s]+/g, '').trim();
+                const isNegativeOrQuestion = /(?:還沒|沒有|沒|未|忘記|要不要|嗎|呢|是不是)/.test(cleanUtterance);
+                const isConfirmExplicit = /(?:確定|確認|真的)(?:已經|已)?關火/.test(cleanUtterance);
+                const isStopCommand =
+                    !isNegativeOrQuestion &&
+                    (isConfirmExplicit ||
+                        /(?:我)?(?:已經|已)?關火(?:了|囉|啦)?/.test(cleanUtterance) ||
+                        /解除看火/.test(cleanUtterance) ||
+                        isVoiceDismissCommandForLang(finalInputText, cg.language));
+
+                if ((cg.isRunning || cg.alarmReason) && isStopCommand) {
+                    if (cg.alarmReason) {
+                        const withinConfirmWindow = Date.now() - pendingAlarmVoiceConfirmAtRef.current < 15000;
+                        if (isConfirmExplicit || withinConfirmWindow) {
+                            pendingAlarmVoiceConfirmAtRef.current = 0;
+                            cg.handleConfirmStoveOff();
+                            setMemoryNotice('✅ 已聽見您確認關火，已解除看火警報！');
+                        } else {
+                            pendingAlarmVoiceConfirmAtRef.current = Date.now();
+                            setMemoryNotice('🚨 警報響起中！請再說一次「確定關火」或直接點畫面上紅色按鈕解除。');
+                        }
+                    } else {
+                        pendingAlarmVoiceConfirmAtRef.current = 0;
+                        cg.handleConfirmStoveOff();
+                        setMemoryNotice('✅ 已聽見您說「關火了」，已自動解除煮食看火守護！');
+                    }
+                } else if (cg.isRunning && !isNegativeOrQuestion) {
+                    const extMatch = cleanUtterance.match(/(?:延長|再煮|再燉|多煮|加時)(\d{1,3})分/);
+                    if (extMatch) {
+                        const msg = cg.extendGuardByTool(Number(extMatch[1]));
+                        setMemoryNotice(`⏱️ ${msg}`);
+                    }
+                } else if (!cg.isRunning && !isNegativeOrQuestion) {
+                    const startMatch = cleanUtterance.match(/(?:幫我|幫忙|請)?(?:看火|顧火|燉|煮|滷|燒開水|煎|炒)([^\d]{0,8}?)(\d{1,3})分/);
+                    if (startMatch) {
+                        const mins = Number(startMatch[2]);
+                        const label = cleanUtterance.replace(/(?:幫我|幫忙|請|看火|顧火|\d+分鐘|\d+分)/g, '').trim();
+                        const msg = cg.startGuardByTool({ taskLabel: label || undefined, minutes: mins });
+                        setMemoryNotice(`🔥 ${msg}`);
+                    }
+                }
+            }
+            cookingToolCalledInTurnRef.current = false;
             // Keep speaking state aligned with remaining queued playback buffers
             const stillPlaying = audioSourcesRef.current.size > 0 || pendingDecodesRef.current > 0;
             modelSpeakingRef.current = stillPlaying;
@@ -1534,6 +1586,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         clearManualWaitTimer();
         rawInputRef.current = '';
         rawOutputRef.current = '';
+        cookingToolCalledInTurnRef.current = false;
         mediaStreamRef.current?.getTracks().forEach(track => {
             track.onended = null;
             track.stop();
