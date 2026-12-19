@@ -228,7 +228,8 @@ interface CookingGuardContextValue {
 
   // AI Function-Calling Tool Helpers
   getStatusSnapshot: () => CookingGuardStatusSnapshot;
-  startGuardByTool: (args: { taskLabel?: string; taskId?: string; minutes?: number }) => string;
+  startGuardByTool: (args: { taskLabel?: string; taskId?: string; minutes?: number; midwayMinutes?: number }) => string;
+  setMidwayReminderByTool: (minutes: number) => string;
   extendGuardByTool: (addMinutes: number) => string;
   stopGuardByTool: (confirmedEmergency?: boolean) => string;
 }
@@ -936,7 +937,22 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     sensorStatus,
   }), [elapsedSeconds, language, gpsStatus, sensorStatus]);
 
-  const startGuardByTool = useCallback((args: { taskLabel?: string; taskId?: string; minutes?: number }): string => {
+  const setMidwayReminderByTool = useCallback((minutes: number): string => {
+    const num = Number(minutes);
+    if (!Number.isFinite(num)) {
+      return '請告訴我每隔幾分鐘要提醒一次（例如：每 2 分鐘提醒，或說「關閉中途提醒」）。';
+    }
+    if (num <= 0) {
+      setEnableMidwayReminder(false);
+      return '已關閉小灶神的間隔溫馨提醒。';
+    }
+    const clamped = Math.max(1, Math.min(60, Math.round(num)));
+    setEnableMidwayReminder(true);
+    setMidwayMinutes(clamped);
+    return `已設定小灶神每 ${clamped} 分鐘溫馨提醒一次！`;
+  }, [setEnableMidwayReminder, setMidwayMinutes]);
+
+  const startGuardByTool = useCallback((args: { taskLabel?: string; taskId?: string; minutes?: number; midwayMinutes?: number }): string => {
     const validId: CookTaskId | undefined =
       args.taskId === 'soup' || args.taskId === 'stew' || args.taskId === 'boil' || args.taskId === 'fry'
         ? args.taskId
@@ -944,9 +960,23 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const mins = typeof args.minutes === 'number' && Number.isFinite(args.minutes)
       ? Math.max(1, Math.min(180, Math.round(args.minutes)))
       : (validId ? (taskPresets.find((p) => p.id === validId)?.defaultMinutes || 10) : targetMinutesRef.current);
+
+    let midwayNote = '';
+    if (typeof args.midwayMinutes === 'number' && Number.isFinite(args.midwayMinutes)) {
+      if (args.midwayMinutes <= 0) {
+        setEnableMidwayReminder(false);
+        midwayNote = '，並已關閉間隔提醒';
+      } else {
+        const clampedMid = Math.max(1, Math.min(60, Math.round(args.midwayMinutes)));
+        setEnableMidwayReminder(true);
+        setMidwayMinutes(clampedMid);
+        midwayNote = `，每 ${clampedMid} 分鐘提醒一次`;
+      }
+    }
+
     handleStartGuard({ taskId: validId, taskLabel: args.taskLabel, minutes: mins });
-    return `已啟動小灶神守護：${args.taskLabel || (validId ? t.presets[validId] : activeTask.label)}，計時 ${mins} 分鐘。`;
-  }, [taskPresets, handleStartGuard, t.presets, activeTask.label]);
+    return `已啟動小灶神守護：${args.taskLabel || (validId ? t.presets[validId] : activeTask.label)}，計時 ${mins} 分鐘${midwayNote}。`;
+  }, [taskPresets, handleStartGuard, t.presets, activeTask.label, setEnableMidwayReminder, setMidwayMinutes]);
 
   const extendGuardByTool = useCallback((addMinutes: number): string => {
     if (!isRunningRef.current) return '目前沒有正在進行中的小灶神守護。';
@@ -1036,6 +1066,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     handlePreviewVoice,
     getStatusSnapshot,
     startGuardByTool,
+    setMidwayReminderByTool,
     extendGuardByTool,
     stopGuardByTool,
   };

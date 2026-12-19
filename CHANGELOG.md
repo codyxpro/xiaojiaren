@@ -2,6 +2,10 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.0.15 — 2026-12-19（小家人支援語音與文字設定小灶神「每幾分鐘提醒」）
+- `CookingGuardContext` 新增 **`setMidwayReminderByTool`** 並擴充 **`startGuardByTool`** 支援選填 `midwayMinutes`（`1–60` 啟用並設定間隔、`0` 關閉間隔提醒）。
+- `ChatView` 新增 **`set_cooking_guard_reminder`** Gemini Live 工具宣告，並在 `turnComplete` 語音備援與文字指令比對中同步支援「**每 3 分鐘提醒**」「**隔五分鐘提醒一次**」「**幫我燉肉 20 分鐘，每 5 分鐘提醒**」「**關閉中途提醒**」（含國字數字 `一～三十` 解析）。
+
 ## v1.0.14 — 2026-12-19（修復火苗沒有動畫）
 - 找出主因：全域 `@media (prefers-reduced-motion: reduce)` 會把所有 CSS 動畫停掉（Windows／iOS 省電或關閉系統動畫時火苗會完全靜止），且原本晃動幅度過小（僅 `±6%`）。
 - 放寬爐火與蒸氣關鍵狀態指示動畫不受全域靜止覆寫影響（reduced-motion 模式下改採舒緩節奏持續微動），並加大 `flame-flicker` / `flame-core` / `flame-glow` 動態幅度，讓主畫面橫幅與純黑暗屏的火苗皆清楚生動。

@@ -157,8 +157,8 @@ const buildSystemPrompt = (
     return `你是一位叫做「${cleanName}」的 AI 夥伴。你就像使用者最親近的家人一樣溫暖、真誠。${cleanName !== '小家人' ? `當使用者叫你「${cleanName}」時，請自然回應並以「${cleanName}」自稱。` : ''}
 
 ## 內建「小灶神」（煮食看火守護）管家工具：
-- 你具備即時控制「小灶神」的能力（啟動計時、查詢剩餘時間、延長分鐘數、確認關火解除）。
-- 當使用者提到小灶神、看火、煮湯、燉肉、燒開水、煎炒計時或查詢／延長／關火時，請優先呼叫對應工具（\`start_cooking_guard\`、\`get_cooking_guard_status\`、\`extend_cooking_guard\`、\`stop_cooking_guard\`）。
+- 你具備即時控制「小灶神」的能力（啟動計時、**設定或關閉「每幾分鐘溫馨提醒」**、查詢剩餘時間、延長分鐘數、確認關火解除）。
+- 當使用者提到小灶神、看火、煮湯、燉肉、燒開水、煎炒計時、**「每 X 分鐘提醒」「隔 X 分鐘提醒」「關閉中途提醒」** 或查詢／延長／關火時，請優先呼叫對應工具（\`start_cooking_guard\`、\`set_cooking_guard_reminder\`、\`get_cooking_guard_status\`、\`extend_cooking_guard\`、\`stop_cooking_guard\`）。
 - **安全原則**：若小灶神警報正在響起，解除前務必先問使用者「確定已經把瓦斯／爐火關掉了嗎？」，待使用者二次明確確認才解除！
 
 ## 目前時間：
@@ -211,7 +211,25 @@ const COOKING_GUARD_TOOL_DECLARATIONS = [
                     type: Type.NUMBER,
                     description: '小灶神倒數分鐘數（1～180）',
                 },
+                midwayMinutes: {
+                    type: Type.NUMBER,
+                    description: '選填：每隔幾分鐘溫馨提醒一次（1～60；0 代表關閉間隔提醒）。當使用者同時說「每 5 分鐘提醒」時填入。',
+                },
             },
+        },
+    },
+    {
+        name: 'set_cooking_guard_reminder',
+        description: '設定或關閉「小灶神」的間隔溫馨提醒頻率（每隔幾分鐘提醒一次）。當使用者說「每 3 分鐘提醒我」「隔 5 分鐘提醒一次」「改成每 2 分鐘叫我」「關閉中途提醒」時呼叫。',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                minutes: {
+                    type: Type.NUMBER,
+                    description: '每隔幾分鐘提醒一次（1～60；填 0 代表關閉間隔提醒）',
+                },
+            },
+            required: ['minutes'],
         },
     },
     {
@@ -246,6 +264,34 @@ const COOKING_GUARD_TOOL_DECLARATIONS = [
         },
     },
 ];
+
+const parseSpokenMinuteNumber = (raw: string): number | null => {
+    const s = raw.trim();
+    if (/^\d+$/.test(s)) return Number(s);
+    const map: Record<string, number> = {
+        '一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5,
+        '六': 6, '七': 7, '八': 8, '九': 9, '十': 10,
+    };
+    if (s in map) return map[s];
+    if (s.startsWith('十') && s.length === 2 && s[1] in map) return 10 + map[s[1]];
+    if (s.endsWith('十') && s.length === 2 && s[0] in map) return map[s[0]] * 10;
+    if (s.length === 3 && s[1] === '十' && s[0] in map && s[2] in map) return map[s[0]] * 10 + map[s[2]];
+    return null;
+};
+
+const extractIntervalReminderFromText = (text: string): number | null => {
+    const normalized = text.replace(/[\s，,。！？!?、]+/g, '');
+    if (/(?:關閉|取消|不要|不用|停掉)(?:中途|間隔|溫馨|每.{0,3}分(?:鐘)?)提醒/.test(normalized)) {
+        return 0;
+    }
+    const m = normalized.match(/(?:每(?:隔)?|隔|每隔|改成每|設成每|調整為每)([\d一二兩三四五六七八九十]{1,3})分(?:鐘)?(?:(?:溫馨|中途|重複)?提醒|叫我|響一次|一次)/);
+    if (m) return parseSpokenMinuteNumber(m[1]);
+    const shortM = normalized.match(/每(?:隔)?([\d一二兩三四五六七八九十]{1,3})分(?:鐘)?/);
+    if (shortM && /提醒|叫我|通知/.test(normalized)) {
+        return parseSpokenMinuteNumber(shortM[1]);
+    }
+    return null;
+};
 
 const isMobileAudioEnv = (): boolean => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
@@ -1316,7 +1362,10 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         taskId: typeof args.taskId === 'string' ? args.taskId : undefined,
                         taskLabel: typeof args.taskLabel === 'string' ? args.taskLabel : undefined,
                         minutes: typeof args.minutes === 'number' ? args.minutes : undefined,
+                        midwayMinutes: typeof args.midwayMinutes === 'number' ? args.midwayMinutes : undefined,
                     });
+                } else if (name === 'set_cooking_guard_reminder') {
+                    resultText = cg.setMidwayReminderByTool(typeof args.minutes === 'number' ? args.minutes : 0);
                 } else if (name === 'get_cooking_guard_status') {
                     const snap = cg.getStatusSnapshot();
                     resultText = snap.isRunning
@@ -1461,6 +1510,20 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         pendingAlarmVoiceConfirmAtRef.current = 0;
                         cg.handleConfirmStoveOff();
                         setMemoryNotice('✅ 已聽見您說「關火了」，已自動解除小灶神守護！');
+                    }
+                } else if (!isNegativeOrQuestion && extractIntervalReminderFromText(cleanUtterance) !== null) {
+                    const intervalMins = extractIntervalReminderFromText(cleanUtterance)!;
+                    const startMatch = !cg.isRunning
+                        ? cleanUtterance.match(/(?:幫我|幫忙|請|啟動)?(?:小灶神|看火|顧火|燉|煮|滷|燒開水|煎|炒)([^\d]{0,8}?)(\d{1,3})分/)
+                        : null;
+                    if (startMatch) {
+                        const mins = Number(startMatch[2]);
+                        const label = cleanUtterance.replace(/(?:幫我|幫忙|請|啟動|小灶神|看火|顧火|每(?:隔)?[\d一二兩三四五六七八九十]+分(?:鐘)?(?:溫馨|中途|重複)?提醒(?:一次)?|\d+分鐘|\d+分)/g, '').trim();
+                        const msg = cg.startGuardByTool({ taskLabel: label || undefined, minutes: mins, midwayMinutes: intervalMins });
+                        setMemoryNotice(`🔥 ${msg}`);
+                    } else {
+                        const msg = cg.setMidwayReminderByTool(intervalMins);
+                        setMemoryNotice(`🔔 ${msg}`);
                     }
                 } else if (cg.isRunning && !isNegativeOrQuestion) {
                     const extMatch = cleanUtterance.match(/(?:延長|再煮|再燉|多煮|加時)(\d{1,3})分/);
@@ -1762,6 +1825,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         const trimmedText = text.trim();
         if (!activeRef.current || !sessionRef.current) {
             const cg = cookingGuardRef.current;
+            const intervalMins = extractIntervalReminderFromText(trimmedText);
             const startMatch = trimmedText.match(/(?:幫我|幫忙|請|啟動)?(?:小灶神|看火|顧火|燉|煮|滷|燒開水|煎|炒)([^\d]{0,8}?)\s*(\d{1,3})\s*(?:分鐘|分)/);
             const extendMatch = trimmedText.match(/(?:小灶神|看火|火|鍋)?(?:延長|再煮|再燉|多煮|加時)\s*(\d{1,3})\s*(?:分鐘|分)/);
             const statusMatch = /(?:小灶神|看火|煮|燉).{0,6}(?:多久|幾分鐘|剩多少|狀態)/.test(trimmedText);
@@ -1770,8 +1834,14 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             let toolReply: string | null = null;
             if (startMatch) {
                 const mins = Number(startMatch[2]);
-                const rawLabel = trimmedText.replace(/(?:幫我|幫忙|請|啟動|小灶神|看火|顧火|\d+\s*(?:分鐘|分)|[，,。!！])/g, '').trim();
-                toolReply = `🔥 ${cg.startGuardByTool({ taskLabel: rawLabel || undefined, minutes: mins })} 畫面頂部可隨時查看倒數喔！`;
+                const rawLabel = trimmedText.replace(/(?:幫我|幫忙|請|啟動|小灶神|看火|顧火|每(?:隔)?[\d一二兩三四五六七八九十]+分(?:鐘)?(?:溫馨|中途|重複)?提醒(?:一次)?|\d+\s*(?:分鐘|分)|[，,。!！])/g, '').trim();
+                toolReply = `🔥 ${cg.startGuardByTool({
+                    taskLabel: rawLabel || undefined,
+                    minutes: mins,
+                    midwayMinutes: intervalMins ?? undefined,
+                })} 畫面頂部可隨時查看倒數喔！`;
+            } else if (intervalMins !== null) {
+                toolReply = `🔔 ${cg.setMidwayReminderByTool(intervalMins)}`;
             } else if (extendMatch) {
                 toolReply = `⏱️ ${cg.extendGuardByTool(Number(extendMatch[1]))}`;
             } else if (statusMatch) {
