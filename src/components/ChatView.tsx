@@ -8,6 +8,7 @@ import { parseApiKeys, getLiveModelCandidates, isAudioConfigUnsupportedError } f
 import { UserLocation, TAIWAN_QUICK_LOCATIONS, loadUserLocation, saveUserLocation, detectCurrentLocation, applyManualLocation, enrichLocationWithStreet } from '../utils/locationUtils';
 import {
     MapsAndPhotosPrefs,
+    MapsNavigationMode,
     MapActionTarget,
     WikimediaPhotoResult,
     loadMapsPrefs,
@@ -116,7 +117,8 @@ const buildSystemPrompt = (
     profiles: KnowledgeProfile[],
     recentContextLines: string[] = [],
     voiceConfig?: XiaoJiaRenVoiceConfig,
-    assistantName = '小家人'
+    assistantName = '小家人',
+    mapsMode: MapsNavigationMode = 'auto_buttons'
 ): string => {
     const cleanName = assistantName.trim() || '小家人';
     const nowStr = new Date().toLocaleString('zh-TW', {
@@ -174,6 +176,12 @@ const buildSystemPrompt = (
 - 當使用者提到小灶神、看火、煮湯、燉肉、燒開水、煎炒計時、**「每 X 分鐘提醒」「隔 X 分鐘提醒」「關閉中途提醒」** 或查詢／延長／關火時，請優先呼叫對應工具（\`start_cooking_guard\`、\`set_cooking_guard_reminder\`、\`get_cooking_guard_status\`、\`extend_cooking_guard\`、\`stop_cooking_guard\`）。
 - **安全原則**：若小灶神警報正在響起，解除前務必先問使用者「確定已經把瓦斯／爐火關掉了嗎？」，待使用者二次明確確認才解除！
 - 呼叫小灶神工具後，**只需簡短親切地口頭確認一次**，切勿重複複述相同句子兩遍。
+
+## 內建 Google 地圖／導航與實景照協助：
+- 當你的回答包含完整台灣地址（例如：\`新北市板橋區國光路39號\`）時，APP 會自動在對話泡泡下方產生 **「🗺️ 地圖／實景照」**、**「🧭 導航」**、**「🖼️ 圖片」** 按鈕，手機點擊即可開啟 Google Maps。
+- ${mapsMode === 'with_voice_tool'
+    ? '目前**已啟用 \`open_google_maps\` 語音導航工具**！當使用者說「導航去…」「帶我去…」「導航到這個地址」「打開…地圖」時，請立刻呼叫 \`open_google_maps\` 工具產生醒目一鍵導航按鈕，並親切請對方點擊開啟。'
+    : '若使用者要求「幫我導航」「帶我去」「看實景照」，請親切提醒他：**可以直接點擊上方地址下方的「🧭 導航」或「🗺️ 地圖／實景照」按鈕**即可開啟 Google 地圖！（也可以把該店家完整地址再貼一次讓系統重新產生按鈕，或提醒對方可在「📍 位置」開啟語音導航工具）。切勿回答「我沒辦法幫你導航」喔！'}
 
 ## 目前時間：
 ${nowStr}
@@ -1004,7 +1012,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     },
                     inputAudioTranscription: {},
                     outputAudioTranscription: {},
-                    systemInstruction: buildSystemPrompt(userLocation, 'voice', memoryStore, profiles, recentSessionLines, voiceConfig, assistantName),
+                    systemInstruction: buildSystemPrompt(userLocation, 'voice', memoryStore, profiles, recentSessionLines, voiceConfig, assistantName, mapsPrefsRef.current.mode),
                 };
                 if (useRealtimeConfig) {
                     config.contextWindowCompression = { slidingWindow: {} };
@@ -2055,7 +2063,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 role: m.role === 'user' ? 'user' as const : 'model' as const,
                 parts: [{ text: m.text }]
             }));
-            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfig, assistantName);
+            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfig, assistantName, mapsPrefsRef.current.mode);
             const primaryModel = settings.geminiAnalysisModel || 'gemini-3.8-flash';
 
             const loadingId = `loading-${Date.now()}`;
@@ -2254,7 +2262,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 role: m.role === 'user' ? 'user' as const : 'model' as const,
                 parts: [{ text: m.text }],
             }));
-            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfig, assistantName);
+            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfig, assistantName, mapsPrefsRef.current.mode);
             const primaryModel = settings.geminiAnalysisModel || 'gemini-3.8-flash';
 
             const result = await analyzeEphemeralMediaWithGemini({
