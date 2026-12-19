@@ -18,6 +18,7 @@ const MicrophoneTester: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
     const [speakerStatus, setSpeakerStatus] = useState<string | null>(null);
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const recordStopTimerRef = useRef<number | null>(null);
     const chunksRef = useRef<Blob[]>([]);
 
     const audioContextRef = useRef<AudioContext | null>(null);
@@ -102,16 +103,27 @@ const MicrophoneTester: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     };
 
     const stopTest = () => {
+        if (recordStopTimerRef.current !== null) {
+            window.clearTimeout(recordStopTimerRef.current);
+            recordStopTimerRef.current = null;
+        }
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+            try { mediaRecorderRef.current.stop(); } catch {}
+        }
+        setIsRecording(false);
         releaseMicLease('mic-tester');
         if (streamRef.current) {
             streamRef.current.getTracks().forEach(t => t.stop());
             streamRef.current = null;
         }
         if (audioContextRef.current) {
-            audioContextRef.current.close();
+            audioContextRef.current.close().catch(() => {});
             audioContextRef.current = null;
         }
-        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+        if (rafRef.current) {
+            cancelAnimationFrame(rafRef.current);
+            rafRef.current = 0;
+        }
         setIsTesting(false);
         setVolume(0);
     };
@@ -146,7 +158,11 @@ const MicrophoneTester: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             setIsRecording(true);
 
             // Auto stop after 5 seconds
-            setTimeout(() => {
+            if (recordStopTimerRef.current !== null) {
+                window.clearTimeout(recordStopTimerRef.current);
+            }
+            recordStopTimerRef.current = window.setTimeout(() => {
+                recordStopTimerRef.current = null;
                 if (mediaRecorderRef.current?.state === 'recording') {
                     stopRecordTest();
                 }
@@ -236,7 +252,7 @@ const MicrophoneTester: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                             value={selectedDeviceId}
                             onChange={(e) => {
                                 setSelectedDeviceId(e.target.value);
-                                setIsTesting(false); // Restart test on change
+                                stopTest(); // Release previous stream & context cleanly on change
                             }}
                             className="w-full bg-background dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-600 rounded-xl px-3 py-2 text-content text-sm focus:border-primary outline-none"
                         >

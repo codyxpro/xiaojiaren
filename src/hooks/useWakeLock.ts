@@ -78,8 +78,8 @@ export function useWakeLock() {
             if ('mediaSession' in navigator) {
                 if (typeof MediaMetadata !== 'undefined') {
                     navigator.mediaSession.metadata = new MediaMetadata({
-                        title: 'Cole的小家人 守護／音訊進行中',
-                        artist: 'Cole的小家人',
+                        title: '小家人 語音對話進行中',
+                        artist: '小家人',
                     });
                 }
                 navigator.mediaSession.playbackState = 'playing';

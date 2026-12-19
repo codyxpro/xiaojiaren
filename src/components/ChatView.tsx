@@ -48,6 +48,17 @@ interface ChatMessage {
     sources?: ChatSource[];
 }
 
+const isSafeHttpUrl = (uri: string): boolean => {
+    try {
+        const parsed = new URL(uri);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+        return false;
+    }
+};
+
+const MAX_MEMORY_IMPORT_BYTES = 2 * 1024 * 1024; // 2MB
+
 const extractGroundingSources = (groundingMetadata: any): ChatSource[] => {
     const chunks = groundingMetadata?.groundingChunks;
     if (!Array.isArray(chunks)) return [];
@@ -55,7 +66,7 @@ const extractGroundingSources = (groundingMetadata: any): ChatSource[] => {
     const sources: ChatSource[] = [];
     for (const chunk of chunks) {
         const uri = chunk?.web?.uri;
-        if (typeof uri === 'string' && uri && !seen.has(uri)) {
+        if (typeof uri === 'string' && uri && isSafeHttpUrl(uri) && !seen.has(uri)) {
             seen.add(uri);
             sources.push({
                 title: chunk?.web?.title || uri,
@@ -220,6 +231,9 @@ const ChatView: React.FC = () => {
 
     const voiceConfigRef = useRef<XiaoJiaRenVoiceConfig>(voiceConfig);
     voiceConfigRef.current = voiceConfig;
+
+    const noiseThresholdRef = useRef<number>(settings.noiseThreshold ?? 0.002);
+    noiseThresholdRef.current = settings.noiseThreshold ?? 0.002;
 
     // Model speaking state — used to shield against speaker bleed & accidental interruption
     const modelSpeakingRef = useRef(false);
@@ -461,6 +475,9 @@ const ChatView: React.FC = () => {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
+            if (file.size > MAX_MEMORY_IMPORT_BYTES) {
+                throw new Error('備份檔案超過 2MB 上限，請確認是否選錯檔案');
+            }
             const text = await file.text();
             const res = mergeImportedMemory(memoryStore, text);
             setMemoryStore(res.store);
@@ -891,7 +908,7 @@ const ChatView: React.FC = () => {
                 sum += downsampledData[i] * downsampledData[i];
             }
             const rms = Math.sqrt(sum / downsampledData.length);
-            const baseThreshold = settings.noiseThreshold ?? 0.002;
+            const baseThreshold = noiseThresholdRef.current;
             const activeVoiceCfg = voiceConfigRef.current;
             const antiInterruptMode = activeVoiceCfg.antiInterruptMode ?? 'finish_speaking';
             const ambientNoiseShield = activeVoiceCfg.ambientNoiseShield !== false;
@@ -1436,7 +1453,7 @@ const ChatView: React.FC = () => {
         } catch (e) {
             console.error('Failed to send text:', e);
         }
-    }, [messages, settings, userLocation, memoryStore, profiles]);
+    }, [messages, settings, userLocation, memoryStore, profiles, voiceConfig]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -2203,7 +2220,7 @@ const ChatView: React.FC = () => {
                                         <div className="mt-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-700/60 space-y-1.5">
                                             <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">🔎 網路參考來源：</p>
                                             <div className="flex flex-wrap gap-1.5">
-                                                {msg.sources.map((src, idx) => (
+                                                {msg.sources.filter((src) => isSafeHttpUrl(src.uri)).map((src, idx) => (
                                                     <a
                                                         key={`${src.uri}-${idx}`}
                                                         href={src.uri}
