@@ -36,6 +36,8 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
     setIsDimmed,
     completionMessage,
     sensorStatus,
+    isTestingVoice,
+    previewNotice,
     handleStartGuard,
     handleConfirmStoveOff,
     handleExtendMinutes,
@@ -189,13 +191,19 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                   <h2 className="text-sm font-bold text-content">{t.step2}</h2>
                   <button
                     type="button"
+                    disabled={isTestingVoice}
                     onClick={() => void handlePreviewVoice()}
-                    className="px-2.5 py-1 rounded-full bg-background hover:bg-amber-500/15 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50 transition-colors shrink-0"
+                    className="px-2.5 py-1 rounded-full bg-background hover:bg-amber-500/15 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-wait"
                     title={t.settings.previewVoiceBtn}
                   >
-                    🔊 {t.settings.previewVoiceBtn}
+                    {isTestingVoice ? '⏳ 播放中...' : `🔊 ${t.settings.previewVoiceBtn}`}
                   </button>
                 </div>
+                {previewNotice && (
+                  <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400 text-right -mt-1">
+                    {previewNotice}
+                  </p>
+                )}
 
                 <div className="flex items-center justify-between gap-2">
                   <button
