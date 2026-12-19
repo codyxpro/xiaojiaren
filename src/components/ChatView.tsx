@@ -16,7 +16,8 @@ import {
     addOrMergeMemoryItem,
     addEpisodeSummary,
     buildMemoryPromptSection,
-    mergeImportedMemory,
+    downloadPortableMemoryBackup,
+    importPortableMemoryBackup,
     extractMemoriesFromConversation,
     getCategoryLabel,
 } from '../utils/familyMemory';
@@ -164,7 +165,7 @@ const isMobileAudioEnv = (): boolean => {
 };
 
 const ChatView: React.FC = () => {
-    const { settings, updateSettings, profiles, openSettingsDrawer, openOnboarding, openGuide, syncRevision } = useApp();
+    const { settings, updateSettings, profiles, openSettingsDrawer, openOnboarding, openGuide, syncRevision, bumpSyncRevision } = useApp();
     const { requestWakeLock, releaseWakeLock } = useWakeLock();
     const [messages, setMessages] = useState<ChatMessage[]>(() => loadFamilyChatHistory());
     const [input, setInput] = useState('');
@@ -289,12 +290,13 @@ const ChatView: React.FC = () => {
         saveFamilyMemory(memoryStore);
     }, [memoryStore]);
 
-    // Reload nickname / voice / location immediately after Onboarding Wizard saves
+    // Reload nickname / voice / location / chat history immediately after Onboarding Wizard or backup import saves
     useEffect(() => {
         if (syncRevision === 0) return;
         setMemoryStore(loadFamilyMemory());
         setVoiceConfig(loadXiaoJiaRenVoiceConfig());
         setUserLocation(loadUserLocation());
+        setMessages(loadFamilyChatHistory());
     }, [syncRevision]);
 
     // Auto-clear memory notification toast
@@ -470,15 +472,15 @@ const ChatView: React.FC = () => {
     }, [memoryStore, syncMemoryToLiveSession]);
 
     const handleExportMemory = useCallback(() => {
-        const blob = new Blob([JSON.stringify(memoryStore, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `XiaoJiaRen_Memory_${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        setMemoryNotice('📥 已匯出小家人記憶備份檔 (.json)');
-    }, [memoryStore]);
+        const finalized = messages.filter((m) => !m.isPartial);
+        const fileName = downloadPortableMemoryBackup({
+            memory: memoryStore,
+            assistantName: settings.appName,
+            chatHistory: finalized,
+            includeChatHistory: true,
+        });
+        setMemoryNotice(`📥 已匯出備份檔「${fileName}」（不含 API Key，可安心跨裝置轉移）`);
+    }, [memoryStore, messages, settings.appName]);
 
     const handleImportMemoryFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -488,16 +490,36 @@ const ChatView: React.FC = () => {
                 throw new Error('備份檔案超過 2MB 上限，請確認是否選錯檔案');
             }
             const text = await file.text();
-            const res = mergeImportedMemory(memoryStore, text);
+            const res = importPortableMemoryBackup(text, memoryStore);
             setMemoryStore(res.store);
+            if (res.restoredAssistantName) {
+                updateSettings({ appName: res.restoredAssistantName });
+            }
+            if (res.restoredVoiceConfig) {
+                setVoiceConfig(loadXiaoJiaRenVoiceConfig());
+            }
+            if (res.restoredLocation) {
+                setUserLocation(loadUserLocation());
+            }
+            if (res.addedMessages > 0) {
+                setMessages(loadFamilyChatHistory());
+                setShowSuggestions(false);
+            }
+            bumpSyncRevision();
             await syncMemoryToLiveSession(res.store);
-            setMemoryNotice(`📤 匯入完成：新增 ${res.addedMemories} 條記憶、${res.addedEpisodes} 筆前情提要`);
+            const extras: string[] = [];
+            if (res.addedMessages > 0) extras.push(`${res.addedMessages} 則對話`);
+            if (res.restoredAssistantName) extras.push(`暱稱「${res.restoredAssistantName}」`);
+            if (res.restoredVoiceConfig) extras.push('聲音與角色偏好');
+            if (res.restoredLocation) extras.push('位置');
+            const extraText = extras.length > 0 ? `，並同步 ${extras.join('、')}` : '';
+            setMemoryNotice(`📤 匯入完成：新增 ${res.addedMemories} 條記憶、${res.addedEpisodes} 筆前情提要${extraText}（未覆蓋 API Key）`);
         } catch (err: any) {
             setMemoryNotice(`⚠️ 匯入失敗：${err?.message || '檔案格式錯誤'}`);
         } finally {
             e.target.value = '';
         }
-    }, [memoryStore, syncMemoryToLiveSession]);
+    }, [memoryStore, syncMemoryToLiveSession, updateSettings, bumpSyncRevision]);
 
     const syncLocationToLiveSession = useCallback(async (loc: UserLocation | null) => {
         if (!activeRef.current || !sessionRef.current) return;
@@ -2001,7 +2023,9 @@ const ChatView: React.FC = () => {
 
                         {/* Export / Import Backup */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                            <span className="text-xs text-zinc-600 dark:text-zinc-400">手機 ↔ 電腦可透過檔案轉移記憶</span>
+                            <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                                跨裝置延續記憶、對話與聲音偏好（<strong className="text-emerald-600 dark:text-emerald-400">不含 API Key</strong>）
+                            </span>
                             <div className="flex items-center gap-2">
                                 <input
                                     ref={importFileRef}

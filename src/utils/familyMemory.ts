@@ -1,5 +1,14 @@
 import { KnowledgeProfile } from '../types';
 import { runWithGeminiFallback, extractGeminiText } from './geminiRetry';
+import {
+  DEFAULT_XIAOJIAREN_VOICE_CONFIG,
+  GEMINI_VOICES,
+  XIAOJIAREN_PERSONAS,
+  XiaoJiaRenVoiceConfig,
+  loadXiaoJiaRenVoiceConfig,
+  saveXiaoJiaRenVoiceConfig,
+} from './voices';
+import { UserLocation, loadUserLocation, saveUserLocation } from './locationUtils';
 
 export type MemoryCategory = 'profile' | 'preference' | 'family' | 'work' | 'reminder' | 'fact';
 
@@ -327,6 +336,239 @@ export function mergeImportedMemory(
   }
 
   return { store: next, addedMemories, addedEpisodes };
+}
+
+export interface MemoryBackupBundle {
+  format: 'xiaojiaren-backup';
+  version: 2;
+  exportedAt: string;
+  containsApiKey: false;
+  assistantName?: string;
+  memory: FamilyMemoryStore;
+  voiceConfig?: XiaoJiaRenVoiceConfig;
+  location?: UserLocation | null;
+  chatHistory?: PersistedChatMessage[];
+}
+
+export interface ImportBackupResult {
+  store: FamilyMemoryStore;
+  addedMemories: number;
+  addedEpisodes: number;
+  addedMessages: number;
+  restoredAssistantName?: string;
+  restoredVoiceConfig: boolean;
+  restoredLocation: boolean;
+}
+
+const isSafeBackupUrl = (uri: unknown): uri is string => {
+  if (typeof uri !== 'string' || !uri) return false;
+  try {
+    const u = new URL(uri);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Builds a portable JSON backup containing memories, chat history, assistant nickname,
+ * voice/persona preferences, and location. Strictly EXCLUDES any API keys.
+ */
+export function buildPortableMemoryBackupJson(options: {
+  memory?: FamilyMemoryStore;
+  assistantName?: string;
+  chatHistory?: PersistedChatMessage[];
+  includeChatHistory?: boolean;
+}): string {
+  const memory = options.memory ?? loadFamilyMemory();
+  const voiceConfig = loadXiaoJiaRenVoiceConfig();
+  const location = loadUserLocation();
+  const rawHistory = options.chatHistory ?? loadFamilyChatHistory();
+  const includeHistory = options.includeChatHistory !== false;
+
+  const bundle: MemoryBackupBundle = {
+    format: 'xiaojiaren-backup',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    containsApiKey: false,
+    assistantName: (options.assistantName || '').trim() || undefined,
+    memory: {
+      userNickname: memory.userNickname,
+      familyNotes: memory.familyNotes,
+      memories: memory.memories,
+      episodes: memory.episodes,
+      attachedProfileIds: memory.attachedProfileIds,
+      autoExtractEnabled: memory.autoExtractEnabled,
+    },
+    voiceConfig: {
+      voiceName: voiceConfig.voiceName,
+      personaId: voiceConfig.personaId,
+      customStyleNote: voiceConfig.customStyleNote,
+      understandTaigiMix: voiceConfig.understandTaigiMix,
+      antiInterruptMode: voiceConfig.antiInterruptMode,
+      ambientNoiseShield: voiceConfig.ambientNoiseShield,
+      turnDetectMode: voiceConfig.turnDetectMode,
+      turnDetectDefaultV3: true,
+    },
+    location: location
+      ? {
+          label: location.label,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          accuracy: location.accuracy,
+          source: location.source,
+          updatedAt: location.updatedAt,
+        }
+      : null,
+    chatHistory: includeHistory
+      ? rawHistory.slice(-MAX_CHAT_HISTORY).map((m) => ({
+          id: m.id,
+          role: m.role,
+          text: m.text,
+          timestamp: m.timestamp,
+          sources: Array.isArray(m.sources)
+            ? m.sources.filter((s) => s && typeof s.title === 'string' && isSafeBackupUrl(s.uri))
+            : undefined,
+        }))
+      : undefined,
+  };
+
+  return JSON.stringify(bundle, null, 2);
+}
+
+/**
+ * Triggers a cross-platform (desktop & iOS Safari) download of the key-free memory backup file.
+ */
+export function downloadPortableMemoryBackup(options: {
+  memory?: FamilyMemoryStore;
+  assistantName?: string;
+  chatHistory?: PersistedChatMessage[];
+  includeChatHistory?: boolean;
+}): string {
+  const json = buildPortableMemoryBackupJson(options);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const safePrefix = ((options.assistantName || 'XiaoJiaRen').trim().replace(/[\\/:*?"<>|\s]+/g, '_') || 'XiaoJiaRen');
+  const fileName = `${safePrefix}_Memory_${new Date().toISOString().slice(0, 10)}.json`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  // Delay revoke so iOS Safari finishes reading the blob download
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  return fileName;
+}
+
+/**
+ * Imports either a v2 portable backup bundle or a legacy v1 bare FamilyMemoryStore JSON.
+ * Strictly ignores any API keys if present in the imported file.
+ */
+export function importPortableMemoryBackup(
+  rawJson: string,
+  currentMemory?: FamilyMemoryStore
+): ImportBackupResult {
+  const parsed = JSON.parse(rawJson);
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('無效的記憶備份檔案格式');
+  }
+
+  const baseMemory = currentMemory ?? loadFamilyMemory();
+  const isV2 = parsed.format === 'xiaojiaren-backup' && parsed.memory && typeof parsed.memory === 'object';
+  const memoryPayload = isV2 ? parsed.memory : parsed;
+
+  const memResult = mergeImportedMemory(baseMemory, JSON.stringify(memoryPayload));
+  saveFamilyMemory(memResult.store);
+
+  let restoredAssistantName: string | undefined;
+  if (isV2 && typeof parsed.assistantName === 'string' && parsed.assistantName.trim()) {
+    restoredAssistantName = parsed.assistantName.trim();
+  }
+
+  let restoredVoiceConfig = false;
+  if (isV2 && parsed.voiceConfig && typeof parsed.voiceConfig === 'object') {
+    const vc = parsed.voiceConfig;
+    const validVoice = typeof vc.voiceName === 'string' && GEMINI_VOICES.some((v) => v.name === vc.voiceName)
+      ? vc.voiceName
+      : DEFAULT_XIAOJIAREN_VOICE_CONFIG.voiceName;
+    const validPersona = typeof vc.personaId === 'string' && XIAOJIAREN_PERSONAS.some((p) => p.id === vc.personaId)
+      ? vc.personaId
+      : DEFAULT_XIAOJIAREN_VOICE_CONFIG.personaId;
+    saveXiaoJiaRenVoiceConfig({
+      voiceName: validVoice,
+      personaId: validPersona,
+      customStyleNote: typeof vc.customStyleNote === 'string' ? vc.customStyleNote : '',
+      understandTaigiMix: vc.understandTaigiMix === true,
+      antiInterruptMode: vc.antiInterruptMode === 'allow_barge_in' ? 'allow_barge_in' : 'finish_speaking',
+      ambientNoiseShield: vc.ambientNoiseShield !== false,
+      turnDetectMode: vc.turnDetectMode === 'manual' ? 'manual' : 'auto',
+      turnDetectDefaultV3: true,
+    });
+    restoredVoiceConfig = true;
+  }
+
+  let restoredLocation = false;
+  if (isV2 && parsed.location && typeof parsed.location === 'object' && typeof parsed.location.label === 'string' && parsed.location.label.trim()) {
+    const loc = parsed.location;
+    saveUserLocation({
+      label: loc.label.trim(),
+      latitude: typeof loc.latitude === 'number' && Number.isFinite(loc.latitude) ? loc.latitude : undefined,
+      longitude: typeof loc.longitude === 'number' && Number.isFinite(loc.longitude) ? loc.longitude : undefined,
+      accuracy: typeof loc.accuracy === 'number' && Number.isFinite(loc.accuracy) ? loc.accuracy : undefined,
+      source: loc.source === 'gps' || loc.source === 'ip' ? loc.source : 'manual',
+      updatedAt: typeof loc.updatedAt === 'number' ? loc.updatedAt : Date.now(),
+    });
+    restoredLocation = true;
+  }
+
+  let addedMessages = 0;
+  if (isV2 && Array.isArray(parsed.chatHistory)) {
+    const existing = loadFamilyChatHistory();
+    const seenKeys = new Set(existing.map((m) => `${m.role}|${m.timestamp}|${m.text}`));
+    const incoming: PersistedChatMessage[] = [];
+    for (const m of parsed.chatHistory) {
+      if (
+        m &&
+        typeof m.id === 'string' &&
+        (m.role === 'user' || m.role === 'ai') &&
+        typeof m.text === 'string' &&
+        m.text.trim() &&
+        typeof m.timestamp === 'number'
+      ) {
+        const key = `${m.role}|${m.timestamp}|${m.text}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          incoming.push({
+            id: m.id,
+            role: m.role,
+            text: m.text,
+            timestamp: m.timestamp,
+            sources: Array.isArray(m.sources)
+              ? m.sources.filter((s: any) => s && typeof s.title === 'string' && isSafeBackupUrl(s.uri))
+              : undefined,
+          });
+          addedMessages++;
+        }
+      }
+    }
+    if (incoming.length > 0) {
+      const merged = [...existing, ...incoming]
+        .sort((a, b) => a.timestamp - b.timestamp)
+        .slice(-MAX_CHAT_HISTORY);
+      saveFamilyChatHistory(merged);
+    }
+  }
+
+  return {
+    store: memResult.store,
+    addedMemories: memResult.addedMemories,
+    addedEpisodes: memResult.addedEpisodes,
+    addedMessages,
+    restoredAssistantName,
+    restoredVoiceConfig,
+    restoredLocation,
+  };
 }
 
 export interface ExtractedMemoryResult {

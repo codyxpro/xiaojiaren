@@ -4,10 +4,12 @@ import { KnowledgeProfile, ProfileDocument, ThemePreset } from '../types';
 import { parseFileToText } from '../utils/fileParser';
 import { parseApiKeys, testGeminiAllKeysConnection, testGeminiLiveConnection } from '../utils/liveHelpers';
 import { getActiveMicOwners } from '../utils/micCoordinator';
+import { downloadPortableMemoryBackup, importPortableMemoryBackup } from '../utils/familyMemory';
 import MicrophoneTester from './MicrophoneTester';
 import FontScaleControl from './FontScaleControl';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_BACKUP_FILE_SIZE = 2 * 1024 * 1024; // 2MB
 
 const ApiKeyInput: React.FC<{
   value: string;
@@ -105,6 +107,7 @@ const SettingsDrawer: React.FC = () => {
     setSettingsTab,
     openOnboarding,
     openGuide,
+    bumpSyncRevision,
   } = useApp();
 
   const [audioInputs, setAudioInputs] = useState<MediaDeviceInfo[]>([]);
@@ -122,6 +125,11 @@ const SettingsDrawer: React.FC = () => {
   const [editingProfileId, setEditingProfileId] = useState<string | null>(() => settings.currentProfileId || 'default');
   const [isParsing, setIsParsing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Cross-device memory backup (no API Key)
+  const backupImportRef = useRef<HTMLInputElement>(null);
+  const [includeHistoryInBackup, setIncludeHistoryInBackup] = useState(true);
+  const [backupStatus, setBackupStatus] = useState<{ success: boolean; message: string } | null>(null);
 
   useEffect(() => {
     if (!isSettingsOpen || settingsTab !== 'settings') return;
@@ -161,6 +169,53 @@ const SettingsDrawer: React.FC = () => {
     setNewProfileName('');
     setIsCreatingProfile(false);
     setEditingProfileId(created.id);
+  };
+
+  const handleExportBackup = () => {
+    try {
+      const fileName = downloadPortableMemoryBackup({
+        assistantName: settings.appName,
+        includeChatHistory: includeHistoryInBackup,
+      });
+      setBackupStatus({
+        success: true,
+        message: `已下載「${fileName}」（不含 API Key，可安全傳到手機／電腦匯入）。`,
+      });
+    } catch (err: any) {
+      setBackupStatus({
+        success: false,
+        message: `匯出失敗：${err?.message || '未知錯誤'}`,
+      });
+    }
+  };
+
+  const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > MAX_BACKUP_FILE_SIZE) {
+        throw new Error('備份檔超過 2MB 上限');
+      }
+      const text = await file.text();
+      const res = importPortableMemoryBackup(text);
+      if (res.restoredAssistantName) {
+        updateSettings({ appName: res.restoredAssistantName });
+      }
+      bumpSyncRevision();
+      setBackupStatus({
+        success: true,
+        message: `匯入成功：新增 ${res.addedMemories} 條記憶、${res.addedEpisodes} 筆摘要${
+          res.addedMessages > 0 ? `、${res.addedMessages} 則對話` : ''
+        }（已忽略且未覆蓋 API Key）。`,
+      });
+    } catch (err: any) {
+      setBackupStatus({
+        success: false,
+        message: `匯入失敗：${err?.message || '檔案格式錯誤'}`,
+      });
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -571,6 +626,64 @@ const SettingsDrawer: React.FC = () => {
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* 4. Cross-Device Memory Backup (Strictly excludes API Key) */}
+              <div className="space-y-2.5 p-3.5 rounded-xl bg-surface/75 border border-zinc-200 dark:border-zinc-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-content">💾 跨裝置記憶備份</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-semibold">
+                    不含 API Key
+                  </span>
+                </div>
+                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  匯出長期記憶、前情提要、小家人暱稱、聲音性格與位置（可選含最近對話），傳到新手機或電腦匯入即可無縫延續。<strong>金鑰永遠不會被寫入備份檔</strong>。
+                </p>
+                <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeHistoryInBackup}
+                    onChange={(e) => setIncludeHistoryInBackup(e.target.checked)}
+                    className="w-4 h-4 accent-purple-600 cursor-pointer"
+                  />
+                  <span>一併包含最近對話紀錄（最多 60 則）</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportBackup}
+                    className="py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35 transition-colors"
+                  >
+                    📥 匯出記憶檔
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => backupImportRef.current?.click()}
+                    className="py-2 rounded-lg text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 dark:text-indigo-200 border border-indigo-500/35 transition-colors"
+                  >
+                    📤 匯入記憶檔
+                  </button>
+                </div>
+                <input
+                  ref={backupImportRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleImportBackup}
+                  className="hidden"
+                />
+                {backupStatus && (
+                  <p
+                    role="status"
+                    className={`text-[11px] px-2.5 py-1.5 rounded-lg border leading-relaxed ${
+                      backupStatus.success
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
+                    }`}
+                  >
+                    {backupStatus.success ? '✅ ' : '⚠️ '}
+                    {backupStatus.message}
+                  </p>
+                )}
               </div>
             </>
           ) : (
