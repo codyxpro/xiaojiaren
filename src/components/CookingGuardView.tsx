@@ -3,6 +3,7 @@ import { formatCountdown, useCookingGuard } from '../contexts/CookingGuardContex
 import { COOKING_LANGUAGES } from '../utils/cookingGuardI18n';
 import CookingGuardSettingsView from './CookingGuardSettingsView';
 import CookingFlameAnimation from './CookingFlameAnimation';
+import CookingSceneBanner from './CookingSceneBanner';
 
 interface CookingGuardViewProps {
   onGoHome: () => void;
@@ -130,8 +131,8 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
       </header>
 
       {/* Main Content (fits comfortably inside 1 mobile screen without scrolling at 100%) */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-2.5 sm:py-5 custom-scrollbar">
-        <div className="max-w-2xl mx-auto flex flex-col justify-center space-y-2.5 sm:space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-2 sm:py-4 custom-scrollbar">
+        <div className="max-w-2xl mx-auto flex flex-col justify-center space-y-2 sm:space-y-3.5">
           {/* Quick Language Strip */}
           {!isRunning && (
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar" aria-label={t.settings.languageLabel}>
@@ -163,26 +164,15 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
 
           {!isRunning ? (
             <>
-              {/* Compact idle gas stove pilot preview on mobile, larger on desktop */}
-              <div className="flex flex-col items-center justify-center sm:py-1">
-                <div className="sm:hidden">
-                  <CookingFlameAnimation
-                    size="sm"
-                    active={false}
-                    statusLabel={t.title}
-                  />
-                </div>
-                <div className="hidden sm:block">
-                  <CookingFlameAnimation
-                    size="md"
-                    active={false}
-                    statusLabel={t.title}
-                  />
-                </div>
-              </div>
+              {/* Panoramic Taiwanese home cooking table scene with live animated gas flame */}
+              <CookingSceneBanner
+                taskId={selectedTaskId}
+                active={false}
+                altLabel={`${activeTask.label} — ${t.title}`}
+              />
 
               {/* Step 1: Task Cards */}
-              <section className="p-3 sm:p-4 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-2 sm:space-y-3 shadow-sm">
+              <section className="p-2.5 sm:p-4 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-2 sm:space-y-3 shadow-sm">
                 <h2 className="text-sm font-bold text-content">{t.step1}</h2>
                 <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                   {taskPresets.map((p) => {
@@ -213,7 +203,7 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
               </section>
 
               {/* Step 2: Time Adjuster */}
-              <section className="p-3 sm:p-4 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-2 sm:space-y-3 shadow-sm">
+              <section className="p-2.5 sm:p-4 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-1.5 sm:space-y-3 shadow-sm">
                 <h2 className="text-sm font-bold text-content">{t.step2}</h2>
                 <div className="flex items-center justify-center gap-4">
                   <button
@@ -288,12 +278,13 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                 <span>{activeTask.icon} {activeTask.label}</span>
               </div>
 
-              <CookingFlameAnimation
-                size="lg"
+              <CookingSceneBanner
+                taskId={activeTask.id}
                 active
                 urgent={remainingSeconds <= 60}
                 progressPercent={progress}
-                statusLabel={t.runningTitle}
+                badgeText={t.runningTitle}
+                altLabel={`${activeTask.label} — ${t.runningTitle}`}
               />
 
               <div className="space-y-0.5">

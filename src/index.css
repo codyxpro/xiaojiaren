@@ -115,6 +115,32 @@ dialog[open].modal-sheet {
   animation: steam-rise 2.6s ease-out infinite;
 }
 
+@keyframes steam-plume {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10%) scale(0.75);
+  }
+  28% {
+    opacity: 0.48;
+  }
+  65% {
+    opacity: 0.28;
+    transform: translate(-44%, -55%) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-56%, -115%) scale(1.52);
+  }
+}
+
+.animate-steam-plume {
+  animation: steam-plume 3.4s ease-out infinite;
+}
+
+.animate-steam-plume-fast {
+  animation: steam-plume 2.1s ease-out infinite;
+}
+
 h1, h2, h3, h4 {
   text-wrap: balance;
 }
