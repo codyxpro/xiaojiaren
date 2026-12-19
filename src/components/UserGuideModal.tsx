@@ -158,7 +158,7 @@ const UserGuideModal: React.FC = () => {
               {[
                 { n: '1', c: 'bg-indigo-500', title: '🧠 記憶', desc: '設定你的稱呼、背景備忘、長期記憶條目、掛載知識庫與匯出備份。' },
                 { n: '2', c: 'bg-emerald-500', title: '📍 位置', desc: '設定所在城市或行政區，方便小家人查詢當地天氣、美食與交通。' },
-                { n: '3', c: 'bg-purple-500', title: '🎙️ 聲音', desc: '挑選 30 種 AI 聲線、7 種說話性格（含長輩陪伴與幼兒保母）、國台語混合理解與防打斷模式。' },
+                { n: '3', c: 'bg-purple-500', title: '🎙️ 聲音', desc: '挑選 30 種 AI 聲線、8 種說話性格（含長輩陪伴、幼兒保母、說故事姐姐）、國台語混合理解與防打斷模式。' },
                 { n: '4', c: 'bg-blue-500', title: '📖 說明', desc: '隨時開啟這份圖文操作手冊，或從底部重新啟動新手設定精靈。' },
                 { n: '5', c: 'bg-amber-500', title: '⚙️ 系統／知識庫', desc: '填入 Gemini API Key、測試麥克風與喇叭、更換主題與管理上傳文件。' },
                 { n: '6', c: 'bg-pink-500', title: '大麥克風按鈕', desc: '點一下開始即時語音通話（亮紅燈），再點一下結束通話並自動整理重點。' },
@@ -245,7 +245,7 @@ const UserGuideModal: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5 sm:col-span-2">
                 <p className="font-bold text-content text-sm">🇹🇼 國台語混合理解 ＆ 30 種聲線</p>
                 <p className="text-zinc-600 dark:text-zinc-400">
-                  點主畫面上方 <strong>「🎙️ 聲音」</strong>，可切換 7 種性格（溫暖家人、活力摯友、沉穩知性、俐落秘書、溫柔叮嚀、長輩陪伴、幼兒保母(5歲以下)）及 30 種男女聲線。家中長輩若習慣夾雜台語，記得勾選 <strong>「國台語混合理解」</strong>！
+                  點主畫面上方 <strong>「🎙️ 聲音」</strong>，可切換 8 種性格（溫暖家人、活力摯友、沉穩知性、俐落秘書、溫柔叮嚀、長輩陪伴、幼兒保母(5歲以下)、善於說故事的姐姐）及 30 種男女聲線。家中長輩若習慣夾雜台語，記得勾選 <strong>「國台語混合理解」</strong>！
                 </p>
               </div>
             </div>
