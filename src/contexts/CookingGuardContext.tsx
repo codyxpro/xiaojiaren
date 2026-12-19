@@ -790,6 +790,8 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
 
     let cancelled = false;
+    let fatalError = false;
+    let restartTimer = 0;
     const rec = new Ctor!();
     rec.continuous = true;
     rec.interimResults = true;
@@ -807,11 +809,23 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
       }
     };
     rec.onend = () => {
-      if (!cancelled && isRunningRef.current && !micBlockedRef.current) {
-        try { rec.start(); } catch {}
+      if (fatalError || cancelled || !isRunningRef.current || micBlockedRef.current) return;
+      // Add gentle backoff so mobile browsers never spin in a tight restart loop
+      window.clearTimeout(restartTimer);
+      restartTimer = window.setTimeout(() => {
+        if (!fatalError && !cancelled && isRunningRef.current && !micBlockedRef.current) {
+          try { rec.start(); } catch {}
+        }
+      }, 650);
+    };
+    rec.onerror = (event: any) => {
+      const code = String(event?.error || '');
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+        fatalError = true;
+        setBackgroundMicHold(false);
+        setVoiceStatusText('麥克風語音喊停未授權（請點按鈕解除）');
       }
     };
-    rec.onerror = () => {};
 
     try {
       rec.start();
@@ -824,6 +838,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     return () => {
       cancelled = true;
+      window.clearTimeout(restartTimer);
       setBackgroundMicHold(false);
       try { rec.abort(); } catch {}
       recognitionRef.current = null;

@@ -343,7 +343,7 @@ const SettingsDrawer: React.FC = () => {
 
         {/* Scrollable Content */}
         <div
-          className="flex-1 overflow-y-auto overscroll-contain touch-pan-y p-4 pt-2 pb-16 space-y-5 custom-scrollbar min-h-0"
+          className="flex-1 overflow-y-auto overscroll-contain touch-pan-y p-4 pt-2 pb-[max(4rem,calc(env(safe-area-inset-bottom)+3rem))] space-y-5 custom-scrollbar min-h-0"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {settingsTab === 'settings' ? (

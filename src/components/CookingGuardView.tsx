@@ -429,7 +429,7 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
               aria-label={t.settings.languageLabel}
               value={language}
               onChange={(e) => setLanguage(e.target.value as CookingLanguage)}
-              className="px-2 py-0.5 rounded-lg bg-background border border-zinc-300 dark:border-zinc-700 text-xs text-content outline-none"
+              className="max-w-[68%] truncate px-2 py-0.5 rounded-lg bg-background border border-zinc-300 dark:border-zinc-700 text-xs text-content outline-none"
             >
               {COOKING_LANGUAGES.map((item) => (
                 <option key={item.code} value={item.code}>

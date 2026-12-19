@@ -163,6 +163,15 @@ p, li {
   }
 }
 
+/* Prevent iOS Safari abrupt page auto-zoom when focusing inputs/selects smaller than 16px */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: max(1rem, 16px);
+  }
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);

@@ -192,7 +192,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
       </header>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-16 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-[max(4rem,calc(env(safe-area-inset-bottom)+3rem))] custom-scrollbar">
         <div className="max-w-3xl mx-auto space-y-4">
           {/* Isolation Notice */}
           <div className="p-3 rounded-xl bg-amber-500/12 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">

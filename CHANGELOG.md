@@ -2,6 +2,12 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.0.9 — 2026-12-19（手機模式全面體檢與相容性修正）
+- 修復 **iOS Safari 點擊輸入框／下拉選單會自動放大整頁** 的問題：手機版（`< 640px`）表單元件確保最小 `16px` 字級（`font-size: max(1rem, 16px)`）。
+- 修復 **小灶神背景語音喊停 `SpeechRecognition` 權限被拒時瘋狂重啟耗電**：加入 `650ms` 重試緩衝並於 `not-allowed / service-not-allowed / audio-capture` 時停止重試、顯示清楚提示。
+- 強化 **iOS Safari 本地短影片讀取長度穩定度**：`probeVideoDurationSec` 主動呼叫 `video.load()`。
+- 補齊 `SettingsDrawer`、`CookingGuardSettingsView` 底部 `env(safe-area-inset-bottom)` 安全邊距，並限制手機底部語系選單最大寬度避免擠壓「📖 說明」按鈕。
+
 ## v1.0.8 — 2026-12-19（小灶神改採清爽單欄架構＋內建說明入口）
 - 參考簡潔單欄設計重構小灶神主畫面（`max-w-[640px]`）：料理橫幅、項目卡、時間卡、主按鈕與底部資訊列全面齊寬，徹底解決項目文字截斷（`煮湯 / ...`）問題。
 - 「1. 選擇煮食項目」：選中項目顯示 `✓ X 分鐘` 標記。

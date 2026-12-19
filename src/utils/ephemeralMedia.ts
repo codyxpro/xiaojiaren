@@ -74,6 +74,10 @@ export const probeVideoDurationSec = (file: File): Promise<number> =>
     };
 
     video.src = url;
+    try {
+      // Explicit load() helps iOS Safari reliably fire loadedmetadata for local blob videos
+      video.load();
+    } catch {}
   });
 
 const blobToBase64 = (blob: Blob): Promise<string> =>
