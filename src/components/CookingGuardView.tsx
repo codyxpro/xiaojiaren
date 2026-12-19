@@ -201,10 +201,10 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                   <button
                     type="button"
                     onClick={() => setTargetMinutes(targetMinutes - 1)}
-                    className="px-4 sm:px-5 h-11 rounded-xl bg-background hover:bg-zinc-200/70 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-sm font-semibold text-content transition-colors shrink-0"
+                    className="w-16 sm:w-20 h-11 rounded-xl bg-background hover:bg-amber-500/15 border border-amber-500/40 hover:border-amber-400 text-2xl font-extrabold text-amber-500 dark:text-amber-300 leading-none transition-colors shrink-0 flex items-center justify-center"
                     aria-label="-1"
                   >
-                    −1 {t.minutesUnit}
+                    −
                   </button>
                   <div className="flex items-baseline justify-center gap-1.5 min-w-0">
                     <span className="text-3xl sm:text-4xl font-mono font-extrabold text-amber-600 dark:text-amber-400 tabular-nums leading-none">
@@ -217,10 +217,10 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                   <button
                     type="button"
                     onClick={() => setTargetMinutes(targetMinutes + 1)}
-                    className="px-4 sm:px-5 h-11 rounded-xl bg-background hover:bg-zinc-200/70 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-sm font-semibold text-content transition-colors shrink-0"
+                    className="w-16 sm:w-20 h-11 rounded-xl bg-background hover:bg-amber-500/15 border border-amber-500/40 hover:border-amber-400 text-2xl font-extrabold text-amber-500 dark:text-amber-300 leading-none transition-colors shrink-0 flex items-center justify-center"
                     aria-label="+1"
                   >
-                    +1 {t.minutesUnit}
+                    ＋
                   </button>
                 </div>
 
