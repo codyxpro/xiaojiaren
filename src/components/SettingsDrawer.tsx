@@ -78,7 +78,7 @@ const ApiKeyInput: React.FC<{
         </div>
       </div>
       {parsedKeys.length > 0 && (
-        <div className="flex items-center justify-between text-[11px] px-0.5 text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center justify-between text-xs px-0.5 text-zinc-500 dark:text-zinc-400">
           <span className={parsedKeys.length > 1 ? 'text-emerald-600 dark:text-emerald-400 font-medium' : ''}>
             {parsedKeys.length > 1
               ? `✅ 已載入 ${parsedKeys.length} 組 Key（遇限流自動輪替）`
@@ -288,7 +288,7 @@ const SettingsDrawer: React.FC = () => {
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-content truncate">{settings.appName} 設定</h2>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">API Key、語音裝置、外觀與知識庫</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">API Key、語音裝置、外觀與知識庫</p>
             </div>
           </button>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -372,7 +372,7 @@ const SettingsDrawer: React.FC = () => {
               <div className="space-y-3 p-3.5 rounded-xl bg-surface/75 border border-zinc-200 dark:border-zinc-800">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-content">🔑 Gemini API 設定</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30">
+                  <span className="text-[0.6875rem] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30">
                     必要設定
                   </span>
                 </div>
@@ -418,7 +418,7 @@ const SettingsDrawer: React.FC = () => {
                   </button>
                   {liveTestResult && (
                     <div
-                      className={`text-[11px] px-2.5 py-1.5 rounded-lg border space-y-1 ${
+                      className={`text-xs px-2.5 py-1.5 rounded-lg border space-y-1 ${
                         liveTestResult.success
                           ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                           : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
@@ -476,7 +476,7 @@ const SettingsDrawer: React.FC = () => {
                   </button>
                   {textTestResult && (
                     <div
-                      className={`text-[11px] px-2.5 py-1.5 rounded-lg border ${
+                      className={`text-xs px-2.5 py-1.5 rounded-lg border ${
                         textTestResult.success
                           ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                           : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
@@ -531,7 +531,7 @@ const SettingsDrawer: React.FC = () => {
                     onChange={(e) => updateSettings({ noiseThreshold: parseFloat(e.target.value) })}
                     className="w-full accent-purple-600 h-1.5 bg-zinc-300 dark:bg-zinc-700 rounded-lg cursor-pointer"
                   />
-                  <div className="flex justify-between text-[11px] text-zinc-500">
+                  <div className="flex justify-between text-xs text-zinc-500">
                     <span>高靈敏（預設 0.002）</span>
                     <span>抗吵雜</span>
                   </div>
@@ -632,11 +632,11 @@ const SettingsDrawer: React.FC = () => {
               <div className="space-y-2.5 p-3.5 rounded-xl bg-surface/75 border border-zinc-200 dark:border-zinc-800">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-content">💾 跨裝置記憶備份</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-semibold">
+                  <span className="text-[0.6875rem] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-semibold">
                     不含 API Key
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   匯出長期記憶、前情提要、小家人暱稱、聲音性格與位置（可選含最近對話），傳到新手機或電腦匯入即可無縫延續。<strong>金鑰永遠不會被寫入備份檔</strong>。
                 </p>
                 <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
@@ -674,7 +674,7 @@ const SettingsDrawer: React.FC = () => {
                 {backupStatus && (
                   <p
                     role="status"
-                    className={`text-[11px] px-2.5 py-1.5 rounded-lg border leading-relaxed ${
+                    className={`text-xs px-2.5 py-1.5 rounded-lg border leading-relaxed ${
                       backupStatus.success
                         ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                         : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
@@ -748,7 +748,7 @@ const SettingsDrawer: React.FC = () => {
                       >
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-content truncate">{p.name}</p>
-                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
                             {p.documents.length} 份參考文件 · {isEditing ? '點擊收合' : '點擊展開管理'}
                           </p>
                         </div>
@@ -791,7 +791,7 @@ const SettingsDrawer: React.FC = () => {
                                 >
                                   <div className="min-w-0">
                                     <p className="text-xs font-medium text-content truncate">{doc.name}</p>
-                                    <p className="text-[10px] text-zinc-500">{doc.content.length.toLocaleString()} 字</p>
+                                    <p className="text-[0.6875rem] text-zinc-500">{doc.content.length.toLocaleString()} 字</p>
                                   </div>
                                   <button
                                     type="button"

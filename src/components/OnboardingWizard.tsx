@@ -275,7 +275,7 @@ const OnboardingWizard: React.FC = () => {
       <div className="shrink-0 px-5 pt-4 pb-3 border-b border-zinc-200 dark:border-zinc-800 bg-background/60">
         <div className="flex items-center justify-between gap-2 mb-3">
           <div>
-            <p className="text-[11px] font-semibold text-primary tracking-wide">
+            <p className="text-xs font-semibold text-primary tracking-wide">
               新手引導設定 · 步驟 {step + 1} / {TOTAL_STEPS}
             </p>
             <h1 id="onboarding-title" className="text-base sm:text-lg font-bold text-content">
@@ -331,7 +331,7 @@ const OnboardingWizard: React.FC = () => {
                 }`}
               />
               <span
-                className={`text-[10px] truncate transition-colors ${
+                className={`text-[0.6875rem] truncate transition-colors ${
                   idx === step
                     ? 'text-primary font-bold'
                     : idx < step
@@ -370,7 +370,7 @@ const OnboardingWizard: React.FC = () => {
                 >
                   <div className="text-xl">{feat.icon}</div>
                   <p className="text-xs font-bold text-content">{feat.title}</p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{feat.desc}</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">{feat.desc}</p>
                 </div>
               ))}
             </div>
@@ -431,7 +431,7 @@ const OnboardingWizard: React.FC = () => {
                   並登入 Google 帳號
                 </li>
                 <li>點選右上角 <strong>「Create API key」</strong> 建立金鑰</li>
-                <li>複製 <code className="px-1 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 font-mono text-[11px]">AIza...</code> 開頭的金鑰，貼到下方欄位</li>
+                <li>複製 <code className="px-1 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 font-mono text-xs">AIza...</code> 開頭的金鑰，貼到下方欄位</li>
               </ol>
             </div>
 
@@ -459,7 +459,7 @@ const OnboardingWizard: React.FC = () => {
                 </button>
               </div>
               {parsedKeyCount > 0 && (
-                <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                <p className="text-xs text-emerald-600 dark:text-emerald-400">
                   已偵測 {parsedKeyCount} 組金鑰（尾碼 ...{parseApiKeys(apiKeyInput)[0].slice(-4)}）
                 </p>
               )}
@@ -488,7 +488,7 @@ const OnboardingWizard: React.FC = () => {
               </div>
             )}
 
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               💡 暫時還沒有 Key？可以先按右下角「下一步」略過，逛完介面後再到右上角「⚙️ 系統」補填即可。
             </p>
           </div>
@@ -515,7 +515,7 @@ const OnboardingWizard: React.FC = () => {
                       <span className="text-lg shrink-0">{p.icon}</span>
                       <div className="min-w-0">
                         <p className="text-xs font-bold truncate">{p.label}</p>
-                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-2">{p.description}</p>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2">{p.description}</p>
                       </div>
                     </button>
                   );
@@ -542,7 +542,7 @@ const OnboardingWizard: React.FC = () => {
                       <span className="text-sm">{v.gender === '女聲' ? '👩' : '👨'}</span>
                       <div className="min-w-0">
                         <p className="text-xs truncate">{v.label}</p>
-                        <p className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">{v.style}</p>
+                        <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 truncate">{v.style}</p>
                       </div>
                     </button>
                   );
@@ -554,7 +554,7 @@ const OnboardingWizard: React.FC = () => {
               <label className="flex items-center justify-between gap-2 p-3 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 cursor-pointer">
                 <div className="text-xs">
                   <p className="font-semibold text-content">🇹🇼 國台語混合理解</p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">說話常夾雜台語時建議開啟</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">說話常夾雜台語時建議開啟</p>
                 </div>
                 <input
                   type="checkbox"
@@ -567,7 +567,7 @@ const OnboardingWizard: React.FC = () => {
               <label className="flex items-center justify-between gap-2 p-3 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 cursor-pointer">
                 <div className="text-xs">
                   <p className="font-semibold text-content">✋ 長話專講模式（適合長輩）</p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">想講多久都可以，按「我說完了」才回應，不怕搶話</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">想講多久都可以，按「我說完了」才回應，不怕搶話</p>
                 </div>
                 <input
                   type="checkbox"
@@ -596,7 +596,7 @@ const OnboardingWizard: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleClearLoc}
-                    className="text-[11px] text-zinc-500 hover:text-red-500"
+                    className="text-xs text-zinc-500 hover:text-red-500"
                   >
                     清除
                   </button>
@@ -652,7 +652,7 @@ const OnboardingWizard: React.FC = () => {
                   套用
                 </button>
               </div>
-              {locError && <p className="text-[11px] text-red-500">{locError}</p>}
+              {locError && <p className="text-xs text-red-500">{locError}</p>}
             </div>
 
             {/* Mic Quick Test */}
@@ -660,7 +660,7 @@ const OnboardingWizard: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold text-content">🎤 快速測試麥克風權限</p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">先授權並確認收音音量條會跳動</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">先授權並確認收音音量條會跳動</p>
                 </div>
                 <button
                   type="button"
@@ -683,12 +683,12 @@ const OnboardingWizard: React.FC = () => {
               </div>
 
               {micStatus === 'testing' && (
-                <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                <p className="text-xs text-emerald-600 dark:text-emerald-400">
                   ✅ 麥克風已啟動！請試著說句「你好」，看到色條跳動就代表正常。
                 </p>
               )}
               {micError && (
-                <p role="alert" className="text-[11px] text-red-500">
+                <p role="alert" className="text-xs text-red-500">
                   ⚠️ {micError}
                 </p>
               )}
@@ -704,25 +704,25 @@ const OnboardingWizard: React.FC = () => {
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2 rounded-lg bg-background/70">
-                  <span className="text-zinc-500 block text-[11px]">Gemini API Key</span>
+                  <span className="text-zinc-500 block text-xs">Gemini API Key</span>
                   <span className={parsedKeyCount > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
                     {parsedKeyCount > 0 ? `✅ 已設定 (${parsedKeyCount} 組)` : '尚未填入（稍後可補）'}
                   </span>
                 </div>
                 <div className="p-2 rounded-lg bg-background/70">
-                  <span className="text-zinc-500 block text-[11px]">聲音與性格</span>
+                  <span className="text-zinc-500 block text-xs">聲音與性格</span>
                   <span className="font-semibold text-content truncate block">
                     {selectedPersona.icon} {selectedPersona.label} · {selectedVoiceOpt?.label || voiceConfig.voiceName}
                   </span>
                 </div>
                 <div className="p-2 rounded-lg bg-background/70">
-                  <span className="text-zinc-500 block text-[11px]">所在位置</span>
+                  <span className="text-zinc-500 block text-xs">所在位置</span>
                   <span className="font-semibold text-content truncate block">
                     {location ? `📍 ${location.label}` : '未設定（可隨時點位置）'}
                   </span>
                 </div>
                 <div className="p-2 rounded-lg bg-background/70">
-                  <span className="text-zinc-500 block text-[11px]">對話偵測</span>
+                  <span className="text-zinc-500 block text-xs">對話偵測</span>
                   <span className="font-semibold text-content truncate block">
                     {(voiceConfig.turnDetectMode ?? 'auto') === 'manual' ? '✋ 長話專講' : '🎙️ 自動聽說完'}
                   </span>

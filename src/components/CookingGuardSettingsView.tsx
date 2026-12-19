@@ -236,7 +236,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
               />
               <div>
                 <p className="font-semibold text-content">{t.settings.shareKeyLabel}</p>
-                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{t.settings.shareKeyHint}</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{t.settings.shareKeyHint}</p>
               </div>
             </label>
             <div className="space-y-1">
@@ -255,7 +255,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
                 <button
                   type="button"
                   onClick={() => setShowKey((v) => !v)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-[11px] text-zinc-500 hover:text-content"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs text-zinc-500 hover:text-content"
                 >
                   {showKey ? '隱藏' : '顯示'}
                 </button>
@@ -326,7 +326,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-content">{t.settings.slotLabels[slot]}</span>
-                      <span className="text-[10px] font-mono text-zinc-500">
+                      <span className="text-[0.6875rem] font-mono text-zinc-500">
                         {isRec ? `● ${recordSeconds}s / ${MAX_RECORD_SECONDS}s` : meta ? `${meta.durationSec}s` : '未錄製'}
                       </span>
                     </div>
@@ -334,7 +334,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
                       <button
                         type="button"
                         onClick={() => void startRecording(slot)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                           isRec
                             ? 'bg-red-600 text-white'
                             : 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/40'
@@ -345,7 +345,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
                       <button
                         type="button"
                         onClick={() => fileInputRefs.current[slot]?.click()}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700"
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700"
                       >
                         📁 {t.settings.uploadBtn}
                       </button>
@@ -361,14 +361,14 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
                           <button
                             type="button"
                             onClick={() => void previewCustomVoiceSlot(slot)}
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35"
+                            className="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35"
                           >
                             ▶ {t.settings.playBtn}
                           </button>
                           <button
                             type="button"
                             onClick={() => void deleteCustomVoiceSlot(slot)}
-                            className="px-2 py-1 rounded-lg text-[11px] text-red-500 hover:bg-red-500/10"
+                            className="px-2 py-1 rounded-lg text-xs text-red-500 hover:bg-red-500/10"
                           >
                             {t.settings.deleteBtn}
                           </button>
@@ -458,7 +458,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
             </label>
             {enableMovementGuard && (
               <div className="flex items-center gap-2 flex-wrap pl-2">
-                <span className="text-[11px] text-zinc-500">{t.settings.distanceLabel}:</span>
+                <span className="text-xs text-zinc-500">{t.settings.distanceLabel}:</span>
                 {([50, 80, 150] as MovementSensitivityMeters[]).map((m) => (
                   <button
                     key={m}
@@ -517,7 +517,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
             <summary className="px-4 py-3.5 text-sm font-bold text-content cursor-pointer flex items-center justify-between gap-2 hover:bg-zinc-200/30 dark:hover:bg-zinc-800/30">
               <span>{t.settings.sensorTitle}</span>
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                className={`text-[0.6875rem] px-2 py-0.5 rounded-full font-semibold ${
                   sensorStatus === 'connected'
                     ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                     : sensorStatus === 'error' || sensorStatus === 'unsupported'
@@ -565,7 +565,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
               )}
 
               {sensorStatusDetail && (
-                <p className="text-[11px] px-2.5 py-1.5 rounded-lg bg-background border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300">
+                <p className="text-xs px-2.5 py-1.5 rounded-lg bg-background border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300">
                   {sensorStatusDetail}
                 </p>
               )}
@@ -577,12 +577,12 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
                   <button
                     type="button"
                     onClick={() => void handleCopySample()}
-                    className="px-2.5 py-1 rounded-lg bg-primary/15 text-primary border border-primary/30 text-[11px] font-semibold"
+                    className="px-2.5 py-1 rounded-lg bg-primary/15 text-primary border border-primary/30 text-xs font-semibold"
                   >
                     {copiedSample ? `✅ ${t.settings.sensorCopied}` : t.settings.sensorCopySample}
                   </button>
                 </div>
-                <pre className="p-2.5 rounded-xl bg-zinc-950 text-zinc-200 text-[10px] overflow-x-auto font-mono leading-relaxed">
+                <pre className="p-2.5 rounded-xl bg-zinc-950 text-zinc-200 text-[0.6875rem] overflow-x-auto font-mono leading-relaxed">
                   {SENSOR_SAMPLE_PAYLOAD}
                 </pre>
               </div>
@@ -628,7 +628,7 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
                   </button>
                 </div>
                 {lastSensorEvent && (
-                  <p className="text-[11px] font-mono text-zinc-500">
+                  <p className="text-xs font-mono text-zinc-500">
                     最近事件：{lastSensorEvent.event} ({lastSensorEvent.source})
                   </p>
                 )}

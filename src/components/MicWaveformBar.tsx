@@ -156,12 +156,12 @@ const MicWaveformBar: React.FC<MicWaveformBarProps> = ({
           className="flex-1 h-[26px] min-w-0"
           aria-label="即時麥克風收音音波"
         />
-        <span className="text-[11px] font-medium shrink-0 text-zinc-700 dark:text-zinc-300">
+        <span className="text-xs font-medium shrink-0 text-zinc-700 dark:text-zinc-300">
           {hasSignal ? '收音正常' : flatlineHint ? '無麥克風訊號' : '待機收音中'}
         </span>
       </div>
       {flatlineHint && (
-        <p className="text-[11px] text-amber-600 dark:text-amber-300 text-center leading-tight">
+        <p className="text-xs text-amber-600 dark:text-amber-300 text-center leading-tight">
           未偵測到麥克風音量，請確認裝置未靜音或切換「設定 → 麥克風輸入裝置」
         </p>
       )}

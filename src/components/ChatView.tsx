@@ -2030,7 +2030,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                             <span className="font-mono font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
                                 {formatCountdown(cookingGuard.remainingSeconds)}
                             </span>
-                            <span className="hidden sm:inline text-[11px] text-zinc-600 dark:text-zinc-400">
+                            <span className="hidden sm:inline text-xs text-zinc-600 dark:text-zinc-400">
                                 {cookingGuard.gpsStatus === 'active' ? '· GPS 守護中' : ''}
                             </span>
                         </div>
@@ -2287,7 +2287,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 <button
                                     type="button"
                                     onClick={() => openSettingsDrawer('profiles')}
-                                    className="text-[11px] text-purple-600 dark:text-purple-300 hover:underline font-medium shrink-0"
+                                    className="text-xs text-purple-600 dark:text-purple-300 hover:underline font-medium shrink-0"
                                 >
                                     管理／上傳文件 →
                                 </button>
@@ -2388,7 +2388,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     </span>
                                 </div>
                                 {userLocation.notice && (
-                                    <p className="text-[11px] text-amber-700 dark:text-amber-300 leading-relaxed px-0.5">
+                                    <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed px-0.5">
                                         ⚠️ {userLocation.notice}
                                     </p>
                                 )}
@@ -2422,7 +2422,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         </div>
                         {/* Quick region selection chips */}
                         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            <span className="text-[11px] text-zinc-600 dark:text-zinc-400">快速選取：</span>
+                            <span className="text-xs text-zinc-600 dark:text-zinc-400">快速選取：</span>
                             {TAIWAN_QUICK_LOCATIONS.map((city) => {
                                 const active = userLocation?.label === city;
                                 return (
@@ -2431,7 +2431,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         type="button"
                                         disabled={isLocating}
                                         onClick={() => void applyQuickOrManualLocation(city)}
-                                        className={`px-2 py-0.5 rounded-md text-[11px] border transition-colors ${
+                                        className={`px-2 py-0.5 rounded-md text-xs border transition-colors ${
                                             active
                                                 ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-800 dark:text-emerald-200 font-semibold'
                                                 : 'bg-surface dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-purple-500/50'
@@ -2490,7 +2490,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">🎭 小家人說話性格／角色風格</span>
-                                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">文字與語音同步套用</span>
+                                <span className="text-xs text-zinc-500 dark:text-zinc-400">文字與語音同步套用</span>
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                                 {XIAOJIAREN_PERSONAS.map((p) => {
@@ -2510,7 +2510,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                             <span className="text-sm shrink-0">{p.icon}</span>
                                             <div className="min-w-0">
                                                 <p className="text-xs font-medium truncate">{p.label}</p>
-                                                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-1">{p.description}</p>
+                                                <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-1">{p.description}</p>
                                             </div>
                                         </button>
                                     );
@@ -2533,7 +2533,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     placeholder="例：小寶、阿福、小管家（預設：小家人）"
                                     className="w-full bg-surface dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-content placeholder:text-zinc-500 focus:outline-none focus:border-purple-500"
                                 />
-                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                                     套用於標題、對話稱呼與語音 AI 自我介紹（語音通話中需重新連線後生效）。
                                 </p>
                             </div>
@@ -2548,7 +2548,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                             <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface/80 dark:bg-zinc-900/70 border border-zinc-300 dark:border-zinc-700/80 cursor-pointer">
                                 <span className="text-xs text-content">
                                     🇹🇼 <strong>國台語混合理解</strong>
-                                    <span className="text-[11px] text-zinc-600 dark:text-zinc-400 ml-1.5">（說話常夾雜台語時開啟）</span>
+                                    <span className="text-xs text-zinc-600 dark:text-zinc-400 ml-1.5">（說話常夾雜台語時開啟）</span>
                                 </span>
                                 <input
                                     type="checkbox"
@@ -2574,7 +2574,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         }`}
                                     >
                                         <p className="text-xs">🎙️ 自動聽說完（預設・日常聊天）</p>
-                                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400">講完停頓約 0.7 秒自動回應</p>
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">講完停頓約 0.7 秒自動回應</p>
                                     </button>
                                     <button
                                         type="button"
@@ -2586,13 +2586,13 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         }`}
                                     >
                                         <p className="text-xs">✋ 長話專講（手動點說完了）</p>
-                                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400">講再長、邊想邊停都不搶話，按「說完了」才回答</p>
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">講再長、邊想邊停都不搶話，按「說完了」才回答</p>
                                     </button>
                                 </div>
 
                                 <div className="flex items-center justify-between gap-2 pt-1">
                                     <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">🛡️ 防打斷與抗噪保護</span>
-                                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400">講故事／環境吵雜建議開啟</span>
+                                    <span className="text-xs text-zinc-500 dark:text-zinc-400">講故事／環境吵雜建議開啟</span>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                     <button
@@ -2605,7 +2605,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         }`}
                                     >
                                         <p className="text-xs">🛡️ 完整講完模式（推薦）</p>
-                                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400">小家人說話時不聽環境音，故事講完不中斷</p>
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">小家人說話時不聽環境音，故事講完不中斷</p>
                                     </button>
                                     <button
                                         type="button"
@@ -2617,13 +2617,13 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         }`}
                                     >
                                         <p className="text-xs">⚡ 隨時可插話模式</p>
-                                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400">靠近麥克風連續大聲說話約 0.5 秒可打斷</p>
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">靠近麥克風連續大聲說話約 0.5 秒可打斷</p>
                                     </button>
                                 </div>
                                 <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface/80 dark:bg-zinc-900/70 border border-zinc-300 dark:border-zinc-700/80 cursor-pointer">
                                     <span className="text-xs text-content">
                                         🔇 <strong>環境抗噪＋換氣停頓緩衝</strong>
-                                        <span className="text-[11px] text-zinc-600 dark:text-zinc-400 ml-1.5">（過濾雜音、約 0.6 秒換氣緩衝同時兼顧快速回應）</span>
+                                        <span className="text-xs text-zinc-600 dark:text-zinc-400 ml-1.5">（過濾雜音、約 0.6 秒換氣緩衝同時兼顧快速回應）</span>
                                     </span>
                                     <input
                                         type="checkbox"
@@ -2632,7 +2632,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         className="w-4 h-4 accent-purple-600 cursor-pointer"
                                     />
                                 </label>
-                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                                     💡 若對話進行中切換防打斷／抗噪模式，重新按一次下方麥克風重連後即會套用最新伺服器偵測設定。
                                 </p>
                             </div>
@@ -2881,7 +2881,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 setIsAiSpeaking(false);
                                 rearmManualTurnIfReady();
                             }}
-                            className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-[11px] font-medium text-content shrink-0 transition-colors"
+                            className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
                             title="立即停止播放小家人目前聲音"
                         >
                             🔇 略過聲音

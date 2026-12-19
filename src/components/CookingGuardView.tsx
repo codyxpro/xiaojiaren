@@ -108,7 +108,7 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
           </div>
           <div className="min-w-0">
             <h1 className="text-base font-bold text-content truncate">{t.title}</h1>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{t.subtitle}</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{t.subtitle}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -249,7 +249,7 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
               </section>
 
               {/* Status Summary Pills */}
-              <div className="flex flex-wrap gap-1.5 text-[11px] justify-center">
+              <div className="flex flex-wrap gap-1.5 text-xs justify-center">
                 {enableMidwayReminder && (
                   <span className="px-2.5 py-1 rounded-full bg-surface border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300">
                     🔔 {t.midwayHint(midwayMinutes)}
@@ -366,7 +366,7 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
           )}
 
           {/* Safety Disclaimer */}
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 text-center leading-relaxed px-2">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 text-center leading-relaxed px-2">
             ⚠️ {t.safetyDisclaimer}
           </p>
         </div>

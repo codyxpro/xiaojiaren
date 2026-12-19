@@ -108,7 +108,7 @@ const UserGuideModal: React.FC = () => {
               <h1 id="user-guide-title" className="text-base sm:text-lg font-bold text-content truncate">
                 {settings.appName} 圖文操作說明
               </h1>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 點擊上方標籤切換章節 · 點視窗外或按 Esc 可關閉
               </p>
             </div>
@@ -170,7 +170,7 @@ const UserGuideModal: React.FC = () => {
                   key={item.n}
                   className="flex items-start gap-2.5 p-3 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800"
                 >
-                  <span className={`w-5 h-5 rounded-full ${item.c} text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5`}>
+                  <span className={`w-5 h-5 rounded-full ${item.c} text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5`}>
                     {item.n}
                   </span>
                   <div>

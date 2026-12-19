@@ -108,7 +108,7 @@ const VoicePickerGrid: React.FC<VoicePickerGridProps> = ({
                             <span className="text-sm shrink-0">{v.gender === '女聲' ? '👩' : '👨'}</span>
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs font-medium truncate">{v.label}</p>
-                                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 truncate">
+                                <p className="text-xs text-zinc-600 dark:text-zinc-400 truncate">
                                     {v.style}
                                 </p>
                             </div>
