@@ -217,7 +217,7 @@ ${memorySection}${recentSessionSection}${personaSection}${locationSection}
 const COOKING_GUARD_TOOL_DECLARATIONS = [
     {
         name: 'start_cooking_guard',
-        description: '啟動「小灶神」（煮食看火守護）倒數計時與離家警示。當使用者說「啟動小灶神」「幫我燉肉 20 分鐘」「顧一下燒開水」「開火計時 10 分鐘」時呼叫。',
+        description: '啟動「小灶神」（煮食看火守護）倒數計時與離家警示。當使用者說「啟動小灶神」「幫我燉肉 20 分鐘」「顧一下燒開水」「煮豬腳 10 分鐘每兩分鐘提醒」時呼叫。若使用者同時提到「每幾分鐘提醒」，請一次把 minutes 與 midwayMinutes 都填進去，切勿再另外呼叫 set_cooking_guard_reminder！',
         parameters: {
             type: Type.OBJECT,
             properties: {
@@ -242,7 +242,7 @@ const COOKING_GUARD_TOOL_DECLARATIONS = [
     },
     {
         name: 'set_cooking_guard_reminder',
-        description: '設定或關閉「小灶神」的間隔溫馨提醒頻率（每隔幾分鐘提醒一次）。當使用者說「每 3 分鐘提醒我」「隔 5 分鐘提醒一次」「改成每 2 分鐘叫我」「關閉中途提醒」時呼叫。',
+        description: '僅在「單獨調整提醒間隔、未啟動新計時」時呼叫（例：「改成每 3 分鐘提醒」「關閉中途提醒」）。若本輪已呼叫 start_cooking_guard，絕對不要再呼叫此工具！',
         parameters: {
             type: Type.OBJECT,
             properties: {
@@ -335,12 +335,32 @@ const mergeLiveTranscriptChunk = (accumulated: string, incoming: string): string
 };
 
 /**
- * Collapses accidental exact `A + A` duplicated model replies into a single `A`.
+ * Computes character-bigram Jaccard similarity between two normalized strings (0..1).
+ */
+const bigramSimilarity = (a: string, b: string): number => {
+    const na = a.replace(/[\s，,。！？!?、：:；;「」『』（）()~～]/g, '').toLowerCase();
+    const nb = b.replace(/[\s，,。！？!?、：:；;「」『』（）()~～]/g, '').toLowerCase();
+    if (!na || !nb) return 0;
+    if (na === nb) return 1;
+    if (na.length < 4 || nb.length < 4) return 0;
+    const setA = new Set<string>();
+    const setB = new Set<string>();
+    for (let i = 0; i < na.length - 1; i++) setA.add(na.slice(i, i + 2));
+    for (let i = 0; i < nb.length - 1; i++) setB.add(nb.slice(i, i + 2));
+    let inter = 0;
+    setA.forEach((bg) => { if (setB.has(bg)) inter += 1; });
+    const union = setA.size + setB.size - inter;
+    return union > 0 ? inter / union : 0;
+};
+
+/**
+ * Collapses accidental exact OR near-duplicate `A + A'` model replies
+ * (e.g. post-toolCall replays differing only in "兩分鐘" vs "2 分鐘") into a single `A`.
  */
 const collapseExactDuplicatedReply = (text: string): string => {
     const t = text.trim();
     if (t.length < 16) return t;
-    // Check exact midpoint split and +/- 1 char around optional whitespace separator
+    // 1. Exact midpoint split +/- 1 char
     const mid = Math.floor(t.length / 2);
     for (let offset = -1; offset <= 1; offset++) {
         const idx = mid + offset;
@@ -349,6 +369,18 @@ const collapseExactDuplicatedReply = (text: string): string => {
         const right = t.slice(idx).trim();
         if (left.length >= 8 && left === right) {
             return left;
+        }
+    }
+    // 2. Repeated opening anchor (handles paraphrase like "每隔兩分鐘" vs "每 2 分鐘")
+    const anchor = t.slice(0, Math.min(10, Math.floor(t.length / 3))).trim();
+    if (anchor.length >= 6) {
+        const secondIdx = t.indexOf(anchor, Math.max(8, Math.floor(t.length * 0.35)));
+        if (secondIdx > 8) {
+            const left = t.slice(0, secondIdx).trim();
+            const right = t.slice(secondIdx).trim();
+            if (left.length >= 10 && right.length >= 10 && bigramSimilarity(left, right) >= 0.65) {
+                return left;
+            }
         }
     }
     return t;
@@ -510,6 +542,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const silenceBufRef = useRef<Float32Array | null>(null);
     const rearmManualTurnRef = useRef<() => void>(() => {});
     const cookingToolCalledInTurnRef = useRef(false);
+    const lastCookingStartCallAtRef = useRef(0);
     const pendingAlarmVoiceConfirmAtRef = useRef(0);
     const [isAiSpeaking, setIsAiSpeaking] = useState(false);
     const [isWaitingManualReply, setIsWaitingManualReply] = useState(false);
@@ -1467,6 +1500,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 let resultText = '';
                 const cg = cookingGuardRef.current;
                 if (name === 'start_cooking_guard') {
+                    lastCookingStartCallAtRef.current = Date.now();
                     resultText = cg.startGuardByTool({
                         taskId: typeof args.taskId === 'string' ? args.taskId : undefined,
                         taskLabel: typeof args.taskLabel === 'string' ? args.taskLabel : undefined,
@@ -1474,7 +1508,13 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         midwayMinutes: typeof args.midwayMinutes === 'number' ? args.midwayMinutes : undefined,
                     });
                 } else if (name === 'set_cooking_guard_reminder') {
-                    resultText = cg.setMidwayReminderByTool(typeof args.minutes === 'number' ? args.minutes : 0);
+                    const msg = cg.setMidwayReminderByTool(typeof args.minutes === 'number' ? args.minutes : 0);
+                    // Avoid double spoken confirmation when the model invokes both start + reminder tools in sequence
+                    if (Date.now() - lastCookingStartCallAtRef.current < 5000) {
+                        resultText = `${msg}（已於剛才啟動時一併處理，請勿再次重複相同回覆句子！）`;
+                    } else {
+                        resultText = msg;
+                    }
                 } else if (name === 'get_cooking_guard_status') {
                     const snap = cg.getStatusSnapshot();
                     resultText = snap.isRunning

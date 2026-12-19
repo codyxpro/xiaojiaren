@@ -2,6 +2,10 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.1.3 — 2026-12-19（根除呼叫小灶神工具後的近似重複回覆）
+- 找出主因：同時說「煮 10 分鐘、每隔兩分鐘提醒」時，Gemini Live 會連續觸發 `start_cooking_guard` 與 `set_cooking_guard_reminder`，或第二次回覆改寫成「`每 2 分鐘`」導致原本完全比對失效。
+- 強化 `start_cooking_guard`／`set_cooking_guard_reminder` 工具指引並加上 `5 秒` 連續呼叫防重複提示；同時將 `collapseExactDuplicatedReply` 升級為 **句首錨點＋字元 bigram 相似度去重**（相似度 `≥ 0.65` 自動折疊近似重複句）。
+
 ## v1.1.2 — 2026-12-19（系統提示詞整合 Google 地圖／導航引導）
 - 依 `mapsMode`（預設 `auto_buttons` vs `with_voice_tool`）在 `buildSystemPrompt` 告知小家人畫面會自動產生「🗺️ 地圖／實景照」「🧭 導航」「🖼️ 圖片」按鈕，避免使用者問「可以幫我導航嗎」時回「我沒辦法導航」，並於啟用語音導航時主動呼叫 `open_google_maps`。
 
