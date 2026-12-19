@@ -1576,7 +1576,20 @@ const ChatView: React.FC = () => {
             {/* Header */}
             <div className="shrink-0 px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 border-b border-zinc-200 dark:border-zinc-800/70 z-10 bg-surface/85 backdrop-blur-md">
                 <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setShowMemoryPanel(false);
+                            setShowLocationPanel(false);
+                            setShowVoicePanel(false);
+                            if (chatContainerRef.current) {
+                                chatContainerRef.current.scrollTo({ top: chatContainerRef.current.scrollHeight, behavior: 'smooth' });
+                            }
+                        }}
+                        className="flex items-center gap-2.5 min-w-0 text-left rounded-xl p-0.5 -m-0.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors"
+                        title="回到首頁對話畫面"
+                        aria-label="回到首頁"
+                    >
                         <div className={`w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg text-lg shrink-0 ${isActive ? 'shadow-purple-500/50 animate-pulse' : 'shadow-purple-500/30'}`}>
                             🏠
                         </div>
@@ -1587,7 +1600,7 @@ const ChatView: React.FC = () => {
                                 {isConnected ? '🎙️ 語音對話中...' : isConnecting ? '🔄 連線中...' : '點擊麥克風開始語音聊天 💜'}
                             </p>
                         </div>
-                    </div>
+                    </button>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
                         {/* Memory Button */}
                         <button
@@ -1725,6 +1738,14 @@ const ChatView: React.FC = () => {
                                     title="立即請 AI 從上方目前對話萃取值得長期記住的事實與摘要"
                                 >
                                     {isExtractingMemory ? '✨ 整理中...' : '✨ 從目前對話整理記憶'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowMemoryPanel(false)}
+                                    className="px-2.5 py-1 text-xs font-medium rounded-lg bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content shrink-0 transition-colors"
+                                    aria-label="收合記憶面板回到首頁"
+                                >
+                                    🏠 回首頁
                                 </button>
                             </div>
                         </div>
@@ -1980,14 +2001,24 @@ const ChatView: React.FC = () => {
                     >
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs text-content font-semibold">📍 位置與在地網路查詢設定</span>
-                            {userLocation && (
+                            <div className="flex items-center gap-2 shrink-0">
+                                {userLocation && (
+                                    <button
+                                        onClick={handleClearLocation}
+                                        className="text-xs text-zinc-600 dark:text-zinc-400 hover:text-red-500 transition-colors"
+                                    >
+                                        清除位置
+                                    </button>
+                                )}
                                 <button
-                                    onClick={handleClearLocation}
-                                    className="text-xs text-zinc-600 dark:text-zinc-400 hover:text-red-500 transition-colors"
+                                    type="button"
+                                    onClick={() => setShowLocationPanel(false)}
+                                    className="px-2.5 py-1 text-xs font-medium rounded-lg bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
+                                    aria-label="收合位置面板回到首頁"
                                 >
-                                    清除位置
+                                    🏠 回首頁
                                 </button>
-                            )}
+                            </div>
                         </div>
                         {userLocation && (
                             <div className="space-y-1.5">
@@ -2078,9 +2109,19 @@ const ChatView: React.FC = () => {
                                     🎙️ Gemini AI 語音角色 (30 種)
                                     {findVoiceOption(selectedVoice)?.style ? ` · 目前：${selectedVoice} (${findVoiceOption(selectedVoice)?.style})` : ''}
                                 </span>
-                                {isConnected && (
-                                    <span className="text-xs text-amber-700 dark:text-amber-300">⚠️ 需重新連線才能切換語音</span>
-                                )}
+                                <div className="flex items-center gap-2 shrink-0">
+                                    {isConnected && (
+                                        <span className="text-xs text-amber-700 dark:text-amber-300">⚠️ 需重新連線才能切換語音</span>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowVoicePanel(false)}
+                                        className="px-2.5 py-1 text-xs font-medium rounded-lg bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
+                                        aria-label="收合聲音設定回到首頁"
+                                    >
+                                        🏠 回首頁
+                                    </button>
+                                </div>
                             </div>
                             <VoicePickerGrid
                                 selectedVoice={selectedVoice}

@@ -386,7 +386,7 @@ const UserGuideModal: React.FC = () => {
             onClick={() => closeGuide()}
             className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
           >
-            關閉說明
+            🏠 回到首頁
           </button>
         </div>
       </div>

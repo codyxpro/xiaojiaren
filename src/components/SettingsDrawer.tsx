@@ -221,26 +221,41 @@ const SettingsDrawer: React.FC = () => {
         </div>
 
         {/* Drawer Header */}
-        <div className="px-4 py-3 sm:pt-[max(1rem,env(safe-area-inset-top))] border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white shadow">
-              🏠
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-content">{settings.appName} 設定</h2>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">API Key、語音裝置、外觀與知識庫</p>
-            </div>
-          </div>
+        <div className="px-4 py-3 sm:pt-[max(1rem,env(safe-area-inset-top))] border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setSettingsOpen(false)}
-            aria-label="關閉設定"
-            className="p-1.5 rounded-lg text-zinc-500 hover:text-content hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+            className="flex items-center gap-2.5 text-left min-w-0 rounded-xl p-0.5 -m-0.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors"
+            title="回到首頁"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white shadow shrink-0">
+              🏠
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-content truncate">{settings.appName} 設定</h2>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">API Key、語音裝置、外觀與知識庫</p>
+            </div>
           </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              className="px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
+              aria-label="回到首頁"
+            >
+              🏠 回首頁
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              aria-label="關閉設定"
+              className="p-1.5 rounded-lg text-zinc-500 hover:text-content hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Primary Tab Switcher */}
@@ -705,7 +720,15 @@ const SettingsDrawer: React.FC = () => {
         </div>
       </aside>
 
-      {showMicTester && <MicrophoneTester onClose={() => setShowMicTester(false)} />}
+      {showMicTester && (
+        <MicrophoneTester
+          onClose={() => setShowMicTester(false)}
+          onGoHome={() => {
+            setShowMicTester(false);
+            setSettingsOpen(false);
+          }}
+        />
+      )}
     </>
   );
 };
