@@ -1,5 +1,7 @@
 export interface UserLocation {
   label: string;
+  streetLabel?: string;
+  shortLabel?: string;
   latitude?: number;
   longitude?: number;
   accuracy?: number;
@@ -109,30 +111,161 @@ const requestPosition = (options: PositionOptions): Promise<GeolocationPosition>
     navigator.geolocation.getCurrentPosition(resolve, reject, options);
   });
 
+/**
+ * Strips specific alley/lane suffixes (e.g. "金華街10巷48弄" -> "金華街") so we
+ * never expose exact house/alley details while giving Search ideal road keywords.
+ */
+const simplifyRoadName = (raw?: string): string => {
+  if (!raw || typeof raw !== 'string') return '';
+  return raw
+    .trim()
+    .replace(/\d+之?\d*號.*$/, '')
+    .replace(/\d+巷.*$/, '')
+    .replace(/\d+弄.*$/, '')
+    .trim();
+};
+
+const reverseGeocodeStreetDetails = async (
+  latitude: number,
+  longitude: number
+): Promise<{
+  city?: string;
+  district?: string;
+  neighborhood?: string;
+  area?: string;
+  road?: string;
+  countryCode?: string;
+}> => {
+  // Query Nominatim & Photon in parallel for fast, zero-key street + neighborhood precision
+  const [nomRes, photonRes] = await Promise.allSettled([
+    fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=18&accept-language=zh-TW`,
+      { signal: AbortSignal.timeout(4500) }
+    ).then((r) => (r.ok ? r.json() : null)),
+    fetch(
+      `https://photon.komoot.io/reverse?lat=${latitude}&lon=${longitude}`,
+      { signal: AbortSignal.timeout(4500) }
+    ).then((r) => (r.ok ? r.json() : null)),
+  ]);
+
+  const nom = nomRes.status === 'fulfilled' ? nomRes.value : null;
+  const photonProps =
+    photonRes.status === 'fulfilled' ? photonRes.value?.features?.[0]?.properties : null;
+
+  const addr = nom?.address || {};
+  const city = (addr.city || addr.county || addr.state || photonProps?.city || '').toString().trim() || undefined;
+  const district =
+    (addr.suburb || addr.town || addr.city_district || photonProps?.district || '').toString().trim() || undefined;
+  const rawNeighborhood = (addr.neighbourhood || addr.quarter || '').toString().trim();
+  const neighborhood = rawNeighborhood && !/^\d+$/.test(rawNeighborhood) ? rawNeighborhood : undefined;
+  const area = (addr.village || addr.hamlet || '').toString().trim() || undefined;
+  const road = simplifyRoadName(addr.road || photonProps?.street) || undefined;
+  const countryCode =
+    (typeof addr.country_code === 'string' && addr.country_code) ||
+    (typeof photonProps?.countrycode === 'string' && photonProps.countrycode) ||
+    undefined;
+
+  return { city, district, neighborhood, area, road, countryCode };
+};
+
+export const enrichLocationWithStreet = async (loc: UserLocation): Promise<UserLocation> => {
+  if (loc.latitude === undefined || loc.longitude === undefined) return loc;
+  const details = await reverseGeocodeStreetDetails(loc.latitude, loc.longitude);
+  const parts = [details.city, details.district, details.road].filter(Boolean) as string[];
+  if (parts.length === 0) return loc;
+
+  const label = parts.join(' ');
+  const hoodParts = [details.neighborhood, details.area]
+    .filter((p): p is string => Boolean(p && p !== details.district && p !== details.road))
+    .filter((p, i, arr) => arr.indexOf(p) === i);
+
+  const streetLabel = [
+    details.district,
+    details.road,
+    hoodParts.length > 0 ? `（${hoodParts.join('・')}）` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+（/, '（')
+    .trim();
+
+  const shortLabel =
+    details.road && details.district
+      ? `${details.district.replace(/[區鄉鎮市]$/, '')}・${details.road}`
+      : details.road || details.district || loc.shortLabel;
+
+  return {
+    ...loc,
+    label,
+    streetLabel: streetLabel || undefined,
+    shortLabel: shortLabel || undefined,
+  };
+};
+
 const reverseGeocodeCoords = async (
   latitude: number,
   longitude: number
-): Promise<{ label: string; countryCode?: string }> => {
-  try {
-    const resp = await fetch(
+): Promise<{ label: string; streetLabel?: string; shortLabel?: string; countryCode?: string }> => {
+  const [streetResult, bdcResult] = await Promise.allSettled([
+    reverseGeocodeStreetDetails(latitude, longitude),
+    fetch(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=zh-Hant`,
-      { signal: AbortSignal.timeout(5000) }
-    );
-    if (resp.ok) {
-      const data = await resp.json();
-      return {
-        label: formatReverseGeocodeLabel(data, latitude, longitude),
-        countryCode: typeof data?.countryCode === 'string' ? data.countryCode : undefined,
-      };
+      { signal: AbortSignal.timeout(4500) }
+    ).then((r) => (r.ok ? r.json() : null)),
+  ]);
+
+  const street = streetResult.status === 'fulfilled' ? streetResult.value : null;
+  const bdc = bdcResult.status === 'fulfilled' ? bdcResult.value : null;
+  const countryCode =
+    street?.countryCode || (typeof bdc?.countryCode === 'string' ? bdc.countryCode : undefined);
+
+  if (street && (street.road || street.district || street.city)) {
+    const city = street.city || (typeof bdc?.principalSubdivision === 'string' ? bdc.principalSubdivision.trim() : '');
+    const district = street.district || (typeof bdc?.locality === 'string' ? bdc.locality.trim() : '');
+    const uniqueParts: string[] = [];
+    for (const part of [city, district, street.road]) {
+      if (part && !uniqueParts.some((u) => u === part || u.includes(part))) {
+        uniqueParts.push(part);
+      }
     }
-  } catch {
-    // Graceful fallback below
+    const hoodParts = [street.neighborhood, street.area]
+      .filter((p): p is string => Boolean(p && p !== district && p !== street.road))
+      .filter((p, i, arr) => arr.indexOf(p) === i);
+    const streetLabel = [
+      district,
+      street.road,
+      hoodParts.length > 0 ? `（${hoodParts.join('・')}）` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .replace(/\s+（/, '（')
+      .trim();
+    const shortLabel =
+      street.road && district
+        ? `${district.replace(/[區鄉鎮市]$/, '')}・${street.road}`
+        : street.road || district || undefined;
+
+    return {
+      label: uniqueParts.join(' '),
+      streetLabel: streetLabel || undefined,
+      shortLabel,
+      countryCode,
+    };
+  }
+
+  if (bdc) {
+    return {
+      label: formatReverseGeocodeLabel(bdc, latitude, longitude),
+      countryCode,
+    };
   }
   return { label: `緯度 ${latitude.toFixed(4)}, 經度 ${longitude.toFixed(4)}` };
 };
 
 interface CandidateFix {
   label: string;
+  streetLabel?: string;
+  shortLabel?: string;
   latitude: number;
   longitude: number;
   accuracy?: number;
@@ -177,6 +310,8 @@ const fetchBrowserGpsCandidate = async (): Promise<{ fix?: CandidateFix; errorMe
   return {
     fix: {
       label: geo.label,
+      streetLabel: geo.streetLabel,
+      shortLabel: geo.shortLabel,
       latitude,
       longitude,
       accuracy: typeof accuracy === 'number' && Number.isFinite(accuracy) ? Math.round(accuracy) : undefined,
@@ -223,6 +358,8 @@ export const detectCurrentLocation = async (): Promise<UserLocation> => {
   if (gps && gps.consistent && (!ipCandidate || !ipCandidate.consistent || (gps.accuracy ?? 99999) <= 5000)) {
     const loc: UserLocation = {
       label: gps.label,
+      streetLabel: gps.streetLabel,
+      shortLabel: gps.shortLabel,
       latitude: gps.latitude,
       longitude: gps.longitude,
       accuracy: gps.accuracy,
@@ -302,6 +439,8 @@ export const applyManualLocation = async (rawLabel: string): Promise<UserLocatio
 
   const loc: UserLocation = {
     label,
+    streetLabel: label,
+    shortLabel: label.length > 8 ? label.slice(-6) : label,
     latitude,
     longitude,
     source: 'manual',

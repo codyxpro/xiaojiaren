@@ -5,7 +5,7 @@ import { formatCountdown, useCookingGuard } from '../contexts/CookingGuardContex
 import { isVoiceDismissCommandForLang } from '../utils/cookingGuardI18n';
 import { createPcmBlob, base64ToBytes, decodePcm16Sync, downsampleBuffer, requestMicrophoneStream, connectSilentAudioSink } from '../utils/audioUtils';
 import { parseApiKeys, getLiveModelCandidates, isAudioConfigUnsupportedError } from '../utils/liveHelpers';
-import { UserLocation, TAIWAN_QUICK_LOCATIONS, loadUserLocation, saveUserLocation, detectCurrentLocation, applyManualLocation } from '../utils/locationUtils';
+import { UserLocation, TAIWAN_QUICK_LOCATIONS, loadUserLocation, saveUserLocation, detectCurrentLocation, applyManualLocation, enrichLocationWithStreet } from '../utils/locationUtils';
 import { runWithGeminiFallback } from '../utils/geminiRetry';
 import {
     MEMORY_CATEGORIES,
@@ -102,11 +102,23 @@ const buildSystemPrompt = (
 
     const locationSection = location
         ? `\n## 【使用者目前位置】\n- 目前地點：${location.label}${
+              location.streetLabel ? `\n- 精確路名／生活圈：${location.streetLabel}` : ''
+          }${
+              location.accuracy !== undefined
+                  ? `\n- 定位精度：約 ±${location.accuracy} 公尺（${
+                        location.accuracy <= 100
+                            ? '高精確 GPS'
+                            : location.accuracy <= 800
+                              ? '中等精度 Wi-Fi／基地台'
+                              : '粗略定位，若問步行美食可溫柔詢問對方靠近哪條路或捷運站'
+                    }）`
+                  : ''
+          }${
               location.latitude !== undefined && location.longitude !== undefined
                   ? `\n- 經緯度：${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
                   : ''
-          }\n- 當使用者詢問「附近」「這裡」「周邊」「今天天氣」「推薦餐廳/景點/店家」「交通/路線」等與地點相關的問題，或未指定城市時，請主動結合上述位置資訊使用 Google Search 查詢最新在地資料後回答。\n`
-        : `\n## 【使用者位置狀態】\n- 目前尚未設定位置。若使用者詢問「附近」「這裡天氣」等需要地點的問題，請先貼心提醒對方可點擊上方「📍 定位」取得或輸入所在位置，或請對方說出想查詢的地區名稱。\n`;
+          }\n- **精準搜尋規則**：當使用者詢問「附近美食」「這裡吃什麼」「周邊超商／藥局／停車／景點」時，**請優先以「精確路名／生活圈」或上述座標周邊 500 公尺～1 公里內（步行可達範圍）進行 Google Search**，切勿直接用整個行政區（如整個板橋區）大範圍推薦！回答時請標註店家所在路段／鄰近地標，若該路段資料較少再往周邊最近的主幹道或捷運站延伸。\n- 若使用者詢問「今天天氣」，再以縣市與行政區查詢即時預報。\n`
+        : `\n## 【使用者位置狀態】\n- 目前尚未設定位置。若使用者詢問「附近」「這裡天氣」等需要地點的問題，請先貼心提醒對方可點擊上方「📍 定位」取得或輸入所在路名／地標，或請對方說出想查詢的地區名稱。\n`;
 
     const memorySection = buildMemoryPromptSection(memoryStore, profiles, mode);
     const recentSessionSection = recentContextLines.length > 0
@@ -649,6 +661,22 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         setLocationError(null);
         await syncLocationToLiveSession(null);
     }, [syncLocationToLiveSession]);
+
+    // Auto-enrich a previously saved GPS location with street/neighborhood details once
+    const locationEnrichedRef = useRef(false);
+    useEffect(() => {
+        if (locationEnrichedRef.current) return;
+        if (userLocation?.source === 'gps' && userLocation.latitude !== undefined && userLocation.longitude !== undefined && !userLocation.streetLabel) {
+            locationEnrichedRef.current = true;
+            void enrichLocationWithStreet(userLocation).then((enriched) => {
+                if (enriched.streetLabel && enriched.streetLabel !== userLocation.streetLabel) {
+                    saveUserLocation(enriched);
+                    setUserLocation(enriched);
+                    void syncLocationToLiveSession(enriched);
+                }
+            });
+        }
+    }, [userLocation, syncLocationToLiveSession]);
 
     // --- Gemini Live Connection ---
     const connectLive = useCallback(async () => {
@@ -1956,7 +1984,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                             title={userLocation ? `目前位置：${userLocation.label}` : '設定目前位置以便查詢附近與天氣資訊'}
                         >
                             <span>📍</span>
-                            <span className="truncate">{userLocation ? userLocation.label.split(' ').slice(-1)[0] : '位置'}</span>
+                            <span className="truncate">{userLocation ? (userLocation.shortLabel || userLocation.label.split(' ').slice(-1)[0]) : '位置'}</span>
                         </button>
                         {/* Voice Settings */}
                         <button
@@ -2380,12 +2408,19 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 <div className="text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
                                     <span className="truncate">
                                         目前位置：<strong>{userLocation.label}</strong>
+                                        {userLocation.streetLabel && !userLocation.label.includes('（') && userLocation.streetLabel.includes('（')
+                                            ? ` ${userLocation.streetLabel.slice(userLocation.streetLabel.indexOf('（'))}`
+                                            : ''}
                                         {userLocation.latitude !== undefined && userLocation.longitude !== undefined
-                                            ? ` (${userLocation.latitude.toFixed(3)}, ${userLocation.longitude.toFixed(3)})`
+                                            ? ` (${userLocation.latitude.toFixed(4)}, ${userLocation.longitude.toFixed(4)})`
                                             : ''}
                                     </span>
                                     <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300 shrink-0">
-                                        {userLocation.source === 'gps' ? 'GPS' : userLocation.source === 'ip' ? '網路定位' : '手動'}
+                                        {userLocation.source === 'gps'
+                                            ? `GPS${userLocation.accuracy !== undefined ? ` ±${userLocation.accuracy}m` : ''}`
+                                            : userLocation.source === 'ip'
+                                              ? '網路定位'
+                                              : '手動'}
                                     </span>
                                 </div>
                                 {userLocation.notice && (
@@ -2409,7 +2444,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     type="text"
                                     value={manualLocationInput}
                                     onChange={(e) => setManualLocationInput(e.target.value)}
-                                    placeholder="手動輸入地點（如：桃園市桃園區）"
+                                    placeholder="輸入路名或地標更精準（如：板橋車站、板橋文化路一段）"
                                     className="flex-1 min-w-0 bg-surface dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-content focus:outline-none focus:border-purple-500 placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
                                 />
                                 <button
