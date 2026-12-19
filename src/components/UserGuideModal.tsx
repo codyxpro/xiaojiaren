@@ -29,6 +29,17 @@ const GUIDE_SECTIONS: GuideSection[] = [
   { id: 'privacy', icon: '🔒', label: '隱私與FAQ' },
 ];
 
+const MobileScrollIllustration: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="space-y-1">
+    <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-background/50 p-2 custom-scrollbar">
+      <div className="min-w-[460px] sm:min-w-0">{children}</div>
+    </div>
+    <p className="sm:hidden text-center text-xs text-zinc-500 dark:text-zinc-400">
+      ← 左右滑動可放大檢視圖解 →
+    </p>
+  </div>
+);
+
 const UserGuideModal: React.FC = () => {
   const { settings, isGuideOpen, closeGuide, guideInitialSection, openOnboarding, openSettingsDrawer } = useApp();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -95,20 +106,20 @@ const UserGuideModal: React.FC = () => {
       closedby="any"
       aria-labelledby="user-guide-title"
       onClose={() => closeGuide()}
-      className="modal-sheet w-[calc(100%-1.5rem)] max-w-4xl max-h-[90dvh] m-auto p-0 rounded-2xl bg-surface text-content border border-zinc-200 dark:border-zinc-700/80 shadow-2xl overflow-hidden"
+      className="modal-sheet w-full h-dvh max-w-none max-h-none m-0 sm:w-[calc(100%-2rem)] sm:max-w-4xl sm:h-auto sm:max-h-[90dvh] sm:m-auto p-0 rounded-none sm:rounded-2xl bg-surface text-content sm:border sm:border-zinc-200 dark:sm:border-zinc-700/80 shadow-2xl overflow-hidden"
     >
       {/* Header */}
-      <div className="shrink-0 px-5 pt-4 pb-3 border-b border-zinc-200 dark:border-zinc-800 bg-background/70 space-y-3">
+      <div className="shrink-0 px-3.5 sm:px-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-2.5 sm:pb-3 border-b border-zinc-200 dark:border-zinc-800 bg-background/80 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-lg shrink-0 shadow">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-base sm:text-lg shrink-0 shadow">
               📖
             </div>
             <div className="min-w-0">
-              <h1 id="user-guide-title" className="text-base sm:text-lg font-bold text-content truncate">
+              <h1 id="user-guide-title" className="text-base sm:text-lg font-bold text-content truncate leading-tight">
                 {settings.appName} 圖文操作說明
               </h1>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="hidden sm:block text-xs text-zinc-500 dark:text-zinc-400">
                 點擊上方標籤切換章節 · 點視窗外或按 Esc 可關閉
               </p>
             </div>
@@ -117,7 +128,7 @@ const UserGuideModal: React.FC = () => {
             type="button"
             onClick={() => closeGuide()}
             aria-label="關閉操作說明"
-            className="p-1.5 rounded-lg text-zinc-500 hover:text-content hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors shrink-0"
+            className="p-2 rounded-lg text-zinc-500 hover:text-content hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors shrink-0"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -125,8 +136,11 @@ const UserGuideModal: React.FC = () => {
           </button>
         </div>
 
-        {/* Section Tabs (wrap cleanly so no tab is clipped even at 120%–150% font scale) */}
-        <nav aria-label="說明書章節" className="flex flex-wrap gap-1.5">
+        {/* Section Tabs: single horizontal scroll row on mobile to preserve reading space; wrapped on desktop */}
+        <nav
+          aria-label="說明書章節"
+          className="flex overflow-x-auto sm:flex-wrap sm:overflow-visible gap-1.5 pb-1 sm:pb-0 custom-scrollbar -mx-1 px-1"
+        >
           {GUIDE_SECTIONS.map((sec) => {
             const active = activeTab === sec.id;
             return (
@@ -134,7 +148,7 @@ const UserGuideModal: React.FC = () => {
                 key={sec.id}
                 type="button"
                 onClick={() => handleSelectTab(sec.id)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 border ${
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-xs font-semibold whitespace-nowrap transition-all shrink-0 border ${
                   active
                     ? 'bg-primary text-white border-primary shadow-sm'
                     : 'bg-surface/80 dark:bg-zinc-900/70 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-primary/50'
@@ -148,18 +162,20 @@ const UserGuideModal: React.FC = () => {
         </nav>
       </div>
 
-      {/* Body */}
+      {/* Body — generous text-sm readability on mobile */}
       <div
         ref={bodyRef}
-        className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-4 custom-scrollbar min-h-0 text-sm leading-relaxed"
+        className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:p-5 space-y-4 custom-scrollbar min-h-0 text-sm leading-relaxed"
       >
         {activeTab === 'overview' && (
           <div className="space-y-4 animate-fade-in-up">
-            <InterfaceOverviewIllustration />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <MobileScrollIllustration>
+              <InterfaceOverviewIllustration />
+            </MobileScrollIllustration>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               {[
                 { n: '1', c: 'bg-indigo-500', title: '🧠 記憶', desc: '設定你的稱呼、背景備忘、長期記憶條目、掛載知識庫與匯出備份。' },
-                { n: '2', c: 'bg-emerald-500', title: '📍 位置', desc: '設定所在城市或行政區，方便小家人查詢當地天氣、美食與交通。' },
+                { n: '2', c: 'bg-emerald-500', title: '📍 位置', desc: '支援路名與生活圈精度，方便小家人查詢步行範圍內的美食、天氣與交通。' },
                 { n: '3', c: 'bg-purple-500', title: '🎙️ 聲音', desc: '挑選 30 種 AI 聲線、8 種說話性格（含長輩陪伴、幼兒保母、說故事姐姐）、國台語混合理解與防打斷模式。' },
                 { n: '4', c: 'bg-blue-500', title: '📖 說明', desc: '隨時開啟這份圖文操作手冊，或從底部重新啟動新手設定精靈。' },
                 { n: '5', c: 'bg-amber-500', title: '⚙️ 系統／知識庫', desc: '填入 Gemini API Key、測試麥克風與喇叭、調整字體（A- / 100% / A+）、更換主題與管理上傳文件。' },
@@ -168,14 +184,14 @@ const UserGuideModal: React.FC = () => {
               ].map((item) => (
                 <div
                   key={item.n}
-                  className="flex items-start gap-2.5 p-3 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800"
+                  className="flex items-start gap-3 p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800"
                 >
-                  <span className={`w-5 h-5 rounded-full ${item.c} text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5`}>
+                  <span className={`w-6 h-6 rounded-full ${item.c} text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5`}>
                     {item.n}
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-bold text-content">{item.title}</p>
-                    <p className="text-zinc-600 dark:text-zinc-400 mt-0.5 leading-relaxed">{item.desc}</p>
+                    <p className="text-zinc-600 dark:text-zinc-400 mt-1 leading-relaxed">{item.desc}</p>
                   </div>
                 </div>
               ))}
@@ -185,8 +201,10 @@ const UserGuideModal: React.FC = () => {
 
         {activeTab === 'cooking' && (
           <div className="space-y-4 animate-fade-in-up">
-            <CookingGuardIllustration />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <MobileScrollIllustration>
+              <CookingGuardIllustration />
+            </MobileScrollIllustration>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
                 <p className="font-bold text-content text-sm">🔥 兩種啟動方式（B + C 整合）</p>
                 <ul className="list-disc list-inside space-y-1 text-zinc-600 dark:text-zinc-400 leading-relaxed">
@@ -214,7 +232,7 @@ const UserGuideModal: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-amber-500/12 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-amber-500/12 border border-amber-500/35 text-sm text-amber-800 dark:text-amber-200 leading-relaxed">
               ⚠️ <strong>安全提醒：</strong>手機鎖屏或省電模式可能暫停提醒與連線。本功能為輔助工具，實際廚房安全請務必搭配國家認證之獨立瓦斯遮斷閥、煙霧偵測器與實體定時器。
             </div>
           </div>
@@ -222,9 +240,11 @@ const UserGuideModal: React.FC = () => {
 
         {activeTab === 'apikey' && (
           <div className="space-y-4 animate-fade-in-up">
-            <ApiKeyIllustration />
-            <div className="p-4 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-3 text-xs text-zinc-700 dark:text-zinc-300">
-              <h2 className="text-sm font-bold text-content">如何免費取得並填入 Gemini API Key？</h2>
+            <MobileScrollIllustration>
+              <ApiKeyIllustration />
+            </MobileScrollIllustration>
+            <div className="p-4 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-3 text-sm text-zinc-700 dark:text-zinc-300">
+              <h2 className="text-base font-bold text-content">如何免費取得並填入 Gemini API Key？</h2>
               <ol className="list-decimal list-inside space-y-2 leading-relaxed">
                 <li>
                   開啟{' '}
@@ -261,8 +281,10 @@ const UserGuideModal: React.FC = () => {
 
         {activeTab === 'voice' && (
           <div className="space-y-4 animate-fade-in-up">
-            <MicVoiceIllustration />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <MobileScrollIllustration>
+              <MicVoiceIllustration />
+            </MobileScrollIllustration>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
                 <p className="font-bold text-content text-sm">🛡️ 完整講完 vs 隨時插話</p>
                 <p className="text-zinc-600 dark:text-zinc-400">
@@ -293,8 +315,10 @@ const UserGuideModal: React.FC = () => {
 
         {activeTab === 'memory' && (
           <div className="space-y-4 animate-fade-in-up">
-            <MemoryKbIllustration />
-            <div className="space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
+            <MobileScrollIllustration>
+              <MemoryKbIllustration />
+            </MobileScrollIllustration>
+            <div className="space-y-3 text-sm text-zinc-700 dark:text-zinc-300">
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1">
                 <p className="font-bold text-content text-sm">1. 三種讓小家人記住你的方式</p>
                 <ul className="list-disc list-inside space-y-1 mt-1">
@@ -324,9 +348,11 @@ const UserGuideModal: React.FC = () => {
 
         {activeTab === 'location' && (
           <div className="space-y-4 animate-fade-in-up">
-            <LocationIllustration />
-            <div className="p-4 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
-              <h2 className="text-sm font-bold text-content">你可以這樣問小家人：</h2>
+            <MobileScrollIllustration>
+              <LocationIllustration />
+            </MobileScrollIllustration>
+            <div className="p-4 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-3 text-sm text-zinc-700 dark:text-zinc-300">
+              <h2 className="text-base font-bold text-content">你可以這樣問小家人：</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {[
                   '「這裡今天天氣怎麼樣？要帶傘嗎？」',
@@ -348,9 +374,11 @@ const UserGuideModal: React.FC = () => {
 
         {activeTab === 'pwa' && (
           <div className="space-y-4 animate-fade-in-up">
-            <PwaInstallIllustration />
-            <div className="p-4 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-2 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
-              <h2 className="text-sm font-bold text-content">安裝成桌面 APP 有什麼好處？</h2>
+            <MobileScrollIllustration>
+              <PwaInstallIllustration />
+            </MobileScrollIllustration>
+            <div className="p-4 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
+              <h2 className="text-base font-bold text-content">安裝成桌面 APP 有什麼好處？</h2>
               <ul className="list-disc list-inside space-y-1">
                 <li>像原生 APP 一樣從手機主畫面一鍵開啟，全螢幕顯示更寬敞。</li>
                 <li>減少誤觸瀏覽器返回鍵或分頁關閉導致通話中斷。</li>
@@ -362,13 +390,15 @@ const UserGuideModal: React.FC = () => {
 
         {activeTab === 'privacy' && (
           <div className="space-y-4 animate-fade-in-up">
-            <PrivacyIllustration />
-            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-200 leading-relaxed">
+            <MobileScrollIllustration>
+              <PrivacyIllustration />
+            </MobileScrollIllustration>
+            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-sm text-emerald-800 dark:text-emerald-200 leading-relaxed">
               <strong>資料存放說明：</strong>你的 API Key、對話紀錄、記憶庫、位置與知識庫解析文字<strong>全部只存在這台設備瀏覽器的 <code>localStorage</code></strong>。沒有開發者後端、沒有追蹤碼、不會彼此看到。唯有在進行對話／整理記憶時，瀏覽器會用你自己的 API Key 直連 Google Gemini API。
             </div>
 
-            <div className="space-y-2 text-xs">
-              <h2 className="text-sm font-bold text-content">常見問題（FAQ）</h2>
+            <div className="space-y-2.5 text-sm">
+              <h2 className="text-base font-bold text-content">常見問題（FAQ）</h2>
               {[
                 {
                   q: '點麥克風後沒有聲音或聽不到我說話？',
@@ -417,23 +447,25 @@ const UserGuideModal: React.FC = () => {
         )}
       </div>
 
-      {/* Footer */}
-      <div className="shrink-0 px-5 py-3 border-t border-zinc-200 dark:border-zinc-800 bg-background/70 flex flex-wrap items-center justify-between gap-2">
+      {/* Footer — compact single-row mobile controls with safe-area padding */}
+      <div className="shrink-0 px-3.5 sm:px-5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-3 border-t border-zinc-200 dark:border-zinc-800 bg-background/80 flex items-center justify-between gap-2 flex-wrap">
         <button
           type="button"
           onClick={() => openOnboarding()}
-          className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-200 border border-purple-500/35 hover:bg-purple-500/25 transition-colors"
+          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-200 border border-purple-500/35 hover:bg-purple-500/25 transition-colors shrink-0"
         >
-          🧭 重新啟動新手設定精靈
+          <span className="sm:hidden">🧭 新手精靈</span>
+          <span className="hidden sm:inline">🧭 重新啟動新手設定精靈</span>
         </button>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <FontScaleControl compact />
           <button
             type="button"
             onClick={() => closeGuide()}
-            className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
+            className="px-3 sm:px-4 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors shrink-0"
           >
-            🏠 回到首頁
+            <span className="sm:hidden">🏠 首頁</span>
+            <span className="hidden sm:inline">🏠 回到首頁</span>
           </button>
         </div>
       </div>
