@@ -13,8 +13,16 @@ interface ChangelogEntry {
 
 const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
-    version: `v${APP_VERSION}`,
-    date: APP_BUILD_DATE || '2026-12-19',
+    version: 'v1.0.1',
+    date: '2026-12-19',
+    tag: '版本管理',
+    items: [
+      '固定每筆歷史版本號，建立自動化版本遞增與更新日誌維護流程。',
+    ],
+  },
+  {
+    version: 'v1.0.0',
+    date: '2026-12-19',
     tag: '公開測試版',
     items: [
       '📷 新增「照片／短影片即時分析」：支援最多 3 張照片（自動壓縮減肥）或 15 秒內短影片（含聲音），原檔不儲存於本機、大影片分析完立即刪除，僅保留文字結果供記憶。',
