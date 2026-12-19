@@ -38,7 +38,7 @@ import {
 } from '../utils/familyMemory';
 import { ConnectionState, KnowledgeProfile } from '../types';
 import { useWakeLock } from '../hooks/useWakeLock';
-import { acquireMicLeaseReady, useMicLease } from '../utils/micCoordinator';
+import { acquireMicLeaseReady, useMicLease, isAlertAudioActive, subscribeAlertAudioActive } from '../utils/micCoordinator';
 import VoicePickerGrid from './VoicePickerGrid';
 import MicWaveformBar from './MicWaveformBar';
 
@@ -377,6 +377,22 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     useEffect(() => {
         saveXiaoJiaRenVoiceConfig(voiceConfig);
     }, [voiceConfig]);
+
+    // Lightweight audio ducking: gently lower AI speech volume while 小灶神 plays a reminder/alarm
+    useEffect(() => {
+        return subscribeAlertAudioActive((ducked) => {
+            const gainNode = playbackGainRef.current;
+            const ctx = playbackContextRef.current || audioContextRef.current;
+            if (!gainNode || !ctx || (ctx.state as AudioContextState) === 'closed') return;
+            try {
+                const target = ducked ? 0.18 : 0.94;
+                const timeConstant = ducked ? 0.08 : 0.22;
+                gainNode.gain.setTargetAtTime(target, ctx.currentTime, timeConstant);
+            } catch {
+                // Non-critical: never interfere with chat or stove alerts
+            }
+        });
+    }, []);
 
     const updateVoiceConfig = (patch: Partial<XiaoJiaRenVoiceConfig>) => {
         setVoiceConfig((prev) => ({ ...prev, ...patch }));
@@ -874,7 +890,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             playbackContextRef.current = playCtx;
             const gainTarget = playCtx || ctx;
             const gainNode = gainTarget.createGain();
-            gainNode.gain.value = 0.94; // Leave ~0.5dB headroom against 0 dBFS DAC clipping
+            gainNode.gain.value = isAlertAudioActive() ? 0.18 : 0.94; // Duck if 小灶神 alert is already playing, else ~0.5dB headroom
             gainNode.connect(gainTarget.destination);
             playbackGainRef.current = gainNode;
             trailingPcmByteRef.current = null;

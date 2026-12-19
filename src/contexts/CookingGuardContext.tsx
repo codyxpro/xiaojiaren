@@ -22,7 +22,7 @@ import {
   saveCookingGuardVoice,
 } from '../utils/voices';
 import { playReminderChime } from '../utils/reminderChime';
-import { setBackgroundMicHold, subscribeMicLeases } from '../utils/micCoordinator';
+import { setBackgroundMicHold, subscribeMicLeases, setAlertAudioActive } from '../utils/micCoordinator';
 import {
   COOKING_TRANSLATIONS,
   CookingLanguage,
@@ -542,6 +542,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
     gentle = false
   ) => {
     speakingNowRef.current = true;
+    setAlertAudioActive(true);
     try {
       const ctx = getAudioCtx();
       const delayMs = playReminderChime(ctx, { gentle, repeats: gentle ? 1 : 2 });
@@ -586,6 +587,7 @@ export const CookingGuardProvider: React.FC<{ children: React.ReactNode }> = ({ 
       await playSystemTts(scriptText);
     } finally {
       speakingNowRef.current = false;
+      setAlertAudioActive(false);
     }
   }, [getAudioCtx, language, selectedVoiceName, synthesizeAndCacheGeminiVoice, playSystemTts]);
 
