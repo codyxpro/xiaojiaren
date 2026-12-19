@@ -71,7 +71,8 @@ const MicWaveformBar: React.FC<MicWaveformBarProps> = ({
         lastNonZeroAt = now;
       }
 
-      const passing = Boolean(micPassingRef?.current) || rms > 0.004;
+      // Reflect actual mic gate status when provided so users know voice is truly being sent
+      const passing = micPassingRef ? Boolean(micPassingRef.current) : rms > 0.004;
       if (passing !== prevHasSignal) {
         prevHasSignal = passing;
         setHasSignal(passing);

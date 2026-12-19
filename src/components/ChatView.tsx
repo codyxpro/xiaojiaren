@@ -719,10 +719,10 @@ const ChatView: React.FC = () => {
                             }
                             : {
                                 automaticActivityDetection: {
-                                    startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_LOW,
+                                    startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_HIGH,
                                     endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH,
-                                    prefixPaddingMs: ambientNoiseShield ? 180 : 100,
-                                    silenceDurationMs: ambientNoiseShield ? 650 : 450,
+                                    prefixPaddingMs: ambientNoiseShield ? 240 : 120,
+                                    silenceDurationMs: ambientNoiseShield ? 750 : 550,
                                 },
                                 activityHandling:
                                     antiInterruptMode === 'finish_speaking'
@@ -760,6 +760,7 @@ const ChatView: React.FC = () => {
                                 setIsWaitingManualReply(false);
                                 setHasPendingUserSpeech(false);
                                 setConnectionState(ConnectionState.CONNECTED);
+                                console.log(`[ChatLive] Connected: model=${modelName}, mode=${useRealtimeConfig ? requestedTurnMode : 'auto'}, search=${useSearchTool}, vad=${useRealtimeConfig}`);
 
                                 if (activeTurnDetectModeRef.current === 'manual') {
                                     void sessionPromise
@@ -998,11 +999,11 @@ const ChatView: React.FC = () => {
                 }
             } else {
                 bargeInFramesRef.current = 0;
-                // Mobile mic AGC amplifies background room noise more strongly than desktop headsets
+                // Keep gate gentle so soft/normal voices are never silently replaced with zeros
                 const idleFloor = ambientNoiseShield
-                    ? Math.max(baseThreshold, isMobileEnv ? 0.013 : 0.008)
+                    ? Math.max(baseThreshold, isMobileEnv ? 0.0035 : 0.0025)
                     : baseThreshold;
-                const hangoverMs = ambientNoiseShield ? (isMobileEnv ? 300 : 240) : 160;
+                const hangoverMs = ambientNoiseShield ? (isMobileEnv ? 450 : 360) : 220;
                 if (rms >= idleFloor) {
                     voiceHangoverUntilRef.current = nowMs + hangoverMs;
                 }
@@ -1221,9 +1222,37 @@ const ChatView: React.FC = () => {
         // Play ALL audio parts synchronously with 16-bit odd-byte carryover & 50ms jitter lead
         const parts = message.serverContent?.modelTurn?.parts;
         const playCtx = playbackContextRef.current || audioContextRef.current;
-        if (parts && parts.length > 0 && playCtx && (playCtx.state as AudioContextState) !== 'closed' && !mutedTurnRef.current) {
+        if (parts && parts.length > 0) {
             const audioParts = parts.filter((p: any) => typeof p?.inlineData?.data === 'string' && p.inlineData.data.length > 0);
-            if (audioParts.length > 0) {
+            // Fallback: surface non-thought text if a model turn replies without audio/outputTranscription
+            if (audioParts.length === 0 && !rawOutputRef.current) {
+                const textFallback = parts
+                    .filter((p: any) => !p?.thought && typeof p?.text === 'string' && p.text.trim())
+                    .map((p: any) => p.text)
+                    .join('')
+                    .trim();
+                if (textFallback) {
+                    clearManualWaitTimer();
+                    setHasPendingUserSpeech(false);
+                    setIsWaitingManualReply(false);
+                    rawOutputRef.current += textFallback;
+                    currentOutputRef.current += toTaiwanTraditional(textFallback);
+                    setMessages(prev => {
+                        const last = prev[prev.length - 1];
+                        if (last && last.role === 'ai' && last.isPartial) {
+                            return [...prev.slice(0, -1), { ...last, text: currentOutputRef.current }];
+                        }
+                        return [...prev, {
+                            id: `output-${Date.now()}`,
+                            role: 'ai',
+                            text: currentOutputRef.current,
+                            timestamp: Date.now(),
+                            isPartial: true,
+                        }];
+                    });
+                }
+            }
+            if (audioParts.length > 0 && playCtx && (playCtx.state as AudioContextState) !== 'closed' && !mutedTurnRef.current) {
                 clearManualWaitTimer();
                 setHasPendingUserSpeech(false);
                 setIsWaitingManualReply(false);
@@ -1264,7 +1293,7 @@ const ChatView: React.FC = () => {
                         source.connect(destNode);
                         source.addEventListener('ended', () => {
                             audioSourcesRef.current.delete(source);
-                            if (audioSourcesRef.current.size === 0) {
+                            if (activeRef.current && audioSourcesRef.current.size === 0) {
                                 lastPlaybackExpectedEndWallMsRef.current = 0;
                                 modelSpeakingRef.current = false;
                                 micCooldownUntilRef.current = Date.now() + (isMobileSessionRef.current ? 450 : 320);
@@ -1277,8 +1306,8 @@ const ChatView: React.FC = () => {
                         lastPlaybackExpectedEndWallMsRef.current =
                             Date.now() + Math.max(0, nextStartTimeRef.current - playCtx.currentTime) * 1000;
                         audioSourcesRef.current.add(source);
-                    } catch {
-                        // Ignore malformed audio chunk without disrupting stream
+                    } catch (audioErr) {
+                        console.warn('[ChatLive] Audio chunk decode/playback failed:', audioErr);
                     }
                 }
             }
@@ -1351,13 +1380,11 @@ const ChatView: React.FC = () => {
             return;
         }
 
-        // Auto-VAD gentle close: send a short silence burst (~750ms) to trigger server VAD
-        // without injecting synthetic user text that can stall Live sessions
+        // Auto-VAD flush: send official audioStreamEnd signal so server VAD responds immediately
         setIsWaitingManualReply(true);
         startManualWaitTimer();
         try {
-            const silence = createPcmBlob(new Float32Array(12000));
-            sessionRef.current.sendRealtimeInput({ audio: silence });
+            await sessionRef.current.sendRealtimeInput({ audioStreamEnd: true });
         } catch {
             clearManualWaitTimer();
             setIsWaitingManualReply(false);
