@@ -433,6 +433,9 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const [memoryNotice, setMemoryNotice] = useState<string | null>(null);
     const [pinnedIds, setPinnedIds] = useState<Record<string, boolean>>({});
     const importFileRef = useRef<HTMLInputElement>(null);
+    const memoryStoreRef = useRef<FamilyMemoryStore>(memoryStore);
+    const extractingMemoryRef = useRef(false);
+    memoryStoreRef.current = memoryStore;
 
     // Voice & Persona conversation state (persisted)
     const [connectionState, setConnectionState] = useState<ConnectionState>(ConnectionState.DISCONNECTED);
@@ -643,11 +646,13 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         if (!activeRef.current || !sessionRef.current) return;
         try {
             const memBlock = buildMemoryPromptSection(updatedStore, profiles, 'voice');
-            if (!memBlock) return;
+            const noticeText = memBlock
+                ? `[系統記憶更新] 使用者更新了小家人的長期記憶資料，請立即牢記並於後續對話中套用（若與舊記憶衝突或有刪除，請一律以這份最新內容為準）：\n${memBlock}`
+                : `[系統記憶更新] 使用者已清除所有長期記憶與背景備忘，後續對話請不再引用先前的舊記憶。`;
             await sessionRef.current.sendClientContent({
                 turns: [{
                     role: 'user',
-                    parts: [{ text: `[系統記憶更新] 使用者更新了小家人的長期記憶資料，請立即牢記並於後續對話中套用：\n${memBlock}` }]
+                    parts: [{ text: noticeText }]
                 }],
                 turnComplete: false,
             });
@@ -666,19 +671,22 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             if (manual) setMemoryNotice('⚠️ 請先於設定填入 Gemini API Key 才能自動整理記憶。');
             return;
         }
-        if (isExtractingMemory) return;
+        if (extractingMemoryRef.current || isExtractingMemory) return;
 
+        extractingMemoryRef.current = true;
         setIsExtractingMemory(true);
         try {
+            const snapshotForPrompt = memoryStoreRef.current;
             const extracted = await extractMemoriesFromConversation(
                 finalized,
-                memoryStore,
+                snapshotForPrompt,
                 settings.apiKeys.gemini,
                 settings.geminiAnalysisModel
             );
 
-            let nextStore = memoryStore;
+            // Merge into the LATEST memoryStoreRef.current so edits made during the async call are never lost
             let addedCount = 0;
+            let nextStore = memoryStoreRef.current;
             for (const fact of extracted.facts) {
                 const res = addOrMergeMemoryItem(nextStore, fact.content, fact.category, 'auto');
                 nextStore = res.store;
@@ -689,6 +697,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             }
 
             if (addedCount > 0 || extracted.episodeSummary) {
+                memoryStoreRef.current = nextStore;
                 setMemoryStore(nextStore);
                 await syncMemoryToLiveSession(nextStore);
                 if (addedCount > 0) {
@@ -705,37 +714,43 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 setMemoryNotice(`⚠️ 整理記憶失敗：${err?.message || '請稍後再試'}`);
             }
         } finally {
+            extractingMemoryRef.current = false;
             setIsExtractingMemory(false);
         }
-    }, [isExtractingMemory, memoryStore, settings.apiKeys.gemini, settings.geminiAnalysisModel, syncMemoryToLiveSession]);
+    }, [isExtractingMemory, settings.apiKeys.gemini, settings.geminiAnalysisModel, syncMemoryToLiveSession]);
 
     const handlePinMessageMemory = useCallback(async (msg: ChatMessage) => {
         const cleaned = msg.text.replace(/^\[已.*?\]\s*/, '').trim();
         if (!cleaned) return;
         const snippet = cleaned.length > 180 ? `${cleaned.slice(0, 180)}...` : cleaned;
-        const res = addOrMergeMemoryItem(memoryStore, snippet, 'fact', 'pin');
+        const res = addOrMergeMemoryItem(memoryStoreRef.current, snippet, 'fact', 'pin');
+        memoryStoreRef.current = res.store;
         setMemoryStore(res.store);
         setPinnedIds((prev) => ({ ...prev, [msg.id]: true }));
         await syncMemoryToLiveSession(res.store);
         setMemoryNotice(res.added ? '📌 已加入小家人的長期記憶！' : '📌 此內容已在記憶庫中（已更新時間）');
-    }, [memoryStore, syncMemoryToLiveSession]);
+    }, [syncMemoryToLiveSession]);
 
     const handleAddManualMemory = useCallback(async (e: React.FormEvent) => {
         e.preventDefault();
         if (!newMemoryContent.trim()) return;
-        const res = addOrMergeMemoryItem(memoryStore, newMemoryContent, newMemoryCategory, 'manual');
+        const res = addOrMergeMemoryItem(memoryStoreRef.current, newMemoryContent, newMemoryCategory, 'manual');
+        memoryStoreRef.current = res.store;
         setMemoryStore(res.store);
         setNewMemoryContent('');
         await syncMemoryToLiveSession(res.store);
         setMemoryNotice(res.added ? '✅ 已新增長期記憶' : '✅ 已更新相同記憶');
-    }, [memoryStore, newMemoryCategory, newMemoryContent, syncMemoryToLiveSession]);
+    }, [newMemoryCategory, newMemoryContent, syncMemoryToLiveSession]);
 
     const handleDeleteMemoryItem = useCallback((id: string) => {
-        setMemoryStore((prev) => ({
-            ...prev,
-            memories: prev.memories.filter((m) => m.id !== id),
-        }));
-    }, []);
+        const nextStore: FamilyMemoryStore = {
+            ...memoryStoreRef.current,
+            memories: memoryStoreRef.current.memories.filter((m) => m.id !== id),
+        };
+        memoryStoreRef.current = nextStore;
+        setMemoryStore(nextStore);
+        void syncMemoryToLiveSession(nextStore);
+    }, [syncMemoryToLiveSession]);
 
     const handleSaveEditMemory = useCallback(async (id: string) => {
         const trimmed = editingMemoryText.trim();
@@ -2691,7 +2706,10 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         type="button"
                                         onClick={() => {
                                             if (confirm('確定要清空所有長期記憶條目嗎？')) {
-                                                setMemoryStore((prev) => ({ ...prev, memories: [] }));
+                                                const nextStore: FamilyMemoryStore = { ...memoryStoreRef.current, memories: [] };
+                                                memoryStoreRef.current = nextStore;
+                                                setMemoryStore(nextStore);
+                                                void syncMemoryToLiveSession(nextStore);
                                             }
                                         }}
                                         className="text-xs text-zinc-600 dark:text-zinc-400 hover:text-red-500"
@@ -2777,7 +2795,15 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                             </p>
                                             <button
                                                 type="button"
-                                                onClick={() => setMemoryStore((prev) => ({ ...prev, episodes: prev.episodes.filter((e) => e.id !== ep.id) }))}
+                                                onClick={() => {
+                                                    const nextStore: FamilyMemoryStore = {
+                                                        ...memoryStoreRef.current,
+                                                        episodes: memoryStoreRef.current.episodes.filter((e) => e.id !== ep.id),
+                                                    };
+                                                    memoryStoreRef.current = nextStore;
+                                                    setMemoryStore(nextStore);
+                                                    void syncMemoryToLiveSession(nextStore);
+                                                }}
                                                 className="text-zinc-500 hover:text-red-500 shrink-0"
                                                 title="移除此摘要"
                                             >

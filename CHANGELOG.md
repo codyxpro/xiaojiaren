@@ -2,6 +2,11 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.2.1 — 2026-12-20（記憶功能健檢與同步競態修正）
+- 修復 **`runMemoryExtraction` 非同步覆蓋競態**（`ChatView.tsx`）：改用 `memoryStoreRef.current` 與 `extractingMemoryRef` 鎖定，避免在 AI 整理記憶的 2～5 秒期間手動新增／編輯／刪除記憶或改稱呼被舊快照蓋掉，並防止重複觸發兩次萃取。
+- 修復 **`syncMemoryToLiveSession` 清空與刪除未同步問題**（`ChatView.tsx`）：當最後一筆記憶被刪除或按「全部清除」時，改為明確通知進行中的即時語音連線停止引用舊記憶（原本空字串會提前 `return`）；並補上單筆刪除、「全部清除」與移除前情提要摘要時的即時同步。
+- 強化 **`extractMemoriesFromConversation` JSON 解析容錯**（`familyMemory.ts`）：安全擷取最外層 `{...}` JSON 區塊，避免 Gemini 在 JSON 外多帶說明文字時解析失敗。
+
 ## v1.2.0 — 2026-12-20（智慧自動更新機制 ＋ 平板橫幅底部對話列精簡）
 - **新增零後端智慧自動更新（`AutoUpdateGuard.tsx`）**：
   - `vite.config.ts` 於建置時自動產出 `dist/version.json`（僅含版號、日期與建置 ID），`vercel.json` 針對 `/version.json`、`/sw.js`、`/index.html` 設定 `no-cache, no-store, must-revalidate`。

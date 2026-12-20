@@ -636,7 +636,10 @@ ${transcript}
     .replace(/```\s*$/i, '')
     .trim();
 
-  const parsed = JSON.parse(cleaned);
+  const jsonStart = cleaned.indexOf('{');
+  const jsonEnd = cleaned.lastIndexOf('}');
+  const jsonSlice = jsonStart >= 0 && jsonEnd > jsonStart ? cleaned.slice(jsonStart, jsonEnd + 1) : cleaned;
+  const parsed = JSON.parse(jsonSlice);
   const episodeSummary = typeof parsed?.episodeSummary === 'string' ? parsed.episodeSummary.trim() : '';
   const validCategories = new Set<MemoryCategory>(MEMORY_CATEGORIES.map((c) => c.id));
 
