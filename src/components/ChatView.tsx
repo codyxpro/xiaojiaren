@@ -429,6 +429,16 @@ const parseExplicitRememberCommand = (rawText: string): { content: string; categ
     return { content, category: inferMemoryCategory(content) };
 };
 
+/**
+ * Enables Google Search grounding in text chat only when the user asks for live,
+ * local, factual, or current-events information so everyday chats respond much faster.
+ */
+const shouldUseGoogleSearch = (rawText: string): boolean => {
+    const text = rawText.trim();
+    if (!text) return false;
+    return /(?:天氣|氣溫|幾度|下雨|降雨|颱風|地震|新聞|頭條|時事|股價|股票|大盤|匯率|美金|日幣|黃金|樂透|威力彩|發票|比賽|戰績|賽程|上映|電影|營業|幾點開|幾點關|公休|地址|電話|訂位|菜單|評分|評價|附近|推薦|美食|餐廳|小吃|咖啡|夜市|景點|住宿|飯店|交通|路況|國道|塞車|捷運|公車|火車|停車|加油站|藥局|診所|醫院|怎麼去|怎麼走|哪裡有|哪裡買|多少錢|價格|票價|優惠|特價|最新|現在|最近|今天|明天|後天|這週|本週|下週|查一下|幫我查|幫忙查|搜尋|幫我找|幫忙找|官網|連結|網址|202[4-9]|https?:\/\/)/i.test(text);
+};
+
 const OPEN_GOOGLE_MAPS_TOOL = {
     name: 'open_google_maps',
     description: '當使用者明確說「導航去…」「帶我去…」「打開…的地圖」「看…的實景照片」時，在聊天畫面顯示一鍵開啟 Google 地圖／導航／實景照的醒目卡片。',
@@ -594,6 +604,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const [isAiSpeaking, setIsAiSpeaking] = useState(false);
     const [isWaitingManualReply, setIsWaitingManualReply] = useState(false);
     const [hasPendingUserSpeech, setHasPendingUserSpeech] = useState(false);
+    const [liveStatusHint, setLiveStatusHint] = useState<string | null>(null);
 
     // Transcription accumulation (raw kept separate so OpenCC only runs full-phrase once on turn end)
     const rawInputRef = useRef('');
@@ -1574,6 +1585,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         const toolCall = (message as any).toolCall;
         if (toolCall && Array.isArray(toolCall.functionCalls) && toolCall.functionCalls.length > 0 && sessionRef.current) {
             cookingToolCalledInTurnRef.current = true;
+            setLiveStatusHint(`🤔 ${assistantName}正在執行指令並整理回覆...`);
             const responses = toolCall.functionCalls.map((fc: any) => {
                 const name = String(fc?.name || '');
                 const args = (fc?.args && typeof fc.args === 'object') ? fc.args : {};
@@ -1820,6 +1832,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             }
             cookingToolCalledInTurnRef.current = false;
             savedMemoryInTurnRef.current = false;
+            setLiveStatusHint(null);
             // Keep speaking state aligned with remaining queued playback buffers
             const stillPlaying = audioSourcesRef.current.size > 0 || pendingDecodesRef.current > 0;
             modelSpeakingRef.current = stillPlaying;
@@ -2024,6 +2037,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         rawOutputRef.current = '';
         cookingToolCalledInTurnRef.current = false;
         savedMemoryInTurnRef.current = false;
+        setLiveStatusHint(null);
         mediaStreamRef.current?.getTracks().forEach(track => {
             track.onended = null;
             track.stop();
@@ -2226,11 +2240,12 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfig, assistantName, mapsPrefsRef.current.mode);
             const primaryModel = settings.geminiAnalysisModel || 'gemini-3.8-flash';
 
+            const useSearch = shouldUseGoogleSearch(text);
             const loadingId = `loading-${Date.now()}`;
             setMessages(prev => [...prev, {
                 id: loadingId,
                 role: 'ai',
-                text: '🔍 正在查詢資料與思考中...',
+                text: useSearch ? '🔎 正在查詢最新網路資料，請稍候...' : `🤔 ${assistantName}正在思考回覆...`,
                 timestamp: Date.now(),
                 isPartial: true,
             }]);
@@ -2241,12 +2256,13 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     primaryModel,
                     actionLabel: '小家人回覆失敗',
                     task: async (ai, _key, modelName) => {
+                        const config: any = { systemInstruction };
+                        if (useSearch) {
+                            config.tools = [{ googleSearch: {} }];
+                        }
                         const response = await ai.models.generateContent({
                             model: modelName,
-                            config: {
-                                systemInstruction,
-                                tools: [{ googleSearch: {} }],
-                            },
+                            config,
                             contents: [
                                 ...history,
                                 { role: 'user', parts: [{ text: text.trim() }] },
@@ -2254,7 +2270,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         });
                         return {
                             reply: toTaiwanTraditional(response.text?.trim() || '抱歉，我剛剛走神了...再說一次好嗎？ 😅'),
-                            sources: extractGroundingSources(response.candidates?.[0]?.groundingMetadata),
+                            sources: useSearch ? extractGroundingSources(response.candidates?.[0]?.groundingMetadata) : [],
                         };
                     },
                 });
@@ -3659,9 +3675,11 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         : `🔊 ${assistantName}說話中（靠近說話可打斷）`
                                     : isWaitingManualReply
                                         ? `🤔 ${assistantName}正在整理回應中...`
-                                        : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
-                                            ? '✋ 長話專講中：講完按右邊「我說完了」'
-                                            : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
+                                        : liveStatusHint
+                                            ? liveStatusHint
+                                            : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
+                                                ? '✋ 長話專講中：講完按右邊「我說完了」'
+                                                : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
                                 : isConnecting
                                     ? `正在連線到${assistantName}...`
                                     : '點擊左側麥克風開始語音，或直接打字／上傳照片短片'}
@@ -3762,9 +3780,11 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         : `🔊 ${assistantName}說話中（靠近說話可打斷）`
                                     : isWaitingManualReply
                                         ? `🤔 ${assistantName}正在整理回應中...`
-                                        : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
-                                            ? '✋ 長話專講中：想講多久都可以，講完按右邊「我說完了」'
-                                            : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
+                                        : liveStatusHint
+                                            ? liveStatusHint
+                                            : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
+                                                ? '✋ 長話專講中：想講多久都可以，講完按右邊「我說完了」'
+                                                : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
                                 : isConnecting
                                     ? `正在連線到${assistantName}...`
                                     : '點擊麥克風開始語音對話'}
