@@ -3502,216 +3502,286 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 )}
             </div>
 
-            {/* Bottom Control Area */}
+            {/* Bottom Control Area — stacked on mobile portrait, compact single-row dock on tablet landscape/desktop */}
             <div className="shrink-0 z-10 bg-surface/90 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800/70">
-                <MicWaveformBar
-                    analyser={micAnalyser}
-                    isActive={isConnected}
-                    micPassingRef={micPassingRef}
-                    accent="purple"
-                />
-
-                {/* Large Mic Button */}
-                <div className={`flex justify-center ${isConnected ? 'py-2 pb-1' : 'py-2.5 pb-1.5 sm:py-4 sm:pb-2'}`}>
-                    <button
-                        onClick={toggleConnection}
-                        aria-label={isConnected ? '結束語音對話' : isConnecting ? '連線中' : '開始語音對話'}
-                        className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center transition-all duration-300 ${
-                            isConnected
-                                ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-lg shadow-red-500/40 hover:shadow-red-500/60 scale-110'
-                                : isConnecting
-                                    ? 'bg-gradient-to-br from-yellow-500 to-amber-600 shadow-lg shadow-yellow-500/40 animate-pulse'
-                                    : 'bg-gradient-to-br from-purple-500 to-pink-600 shadow-lg shadow-purple-500/40 hover:shadow-purple-500/60 hover:scale-105 active:scale-95'
-                        }`}
-                        title={isConnected ? '結束語音對話' : isConnecting ? '連線中...' : '開始語音對話'}
-                    >
-                        {/* Pulse rings when connected */}
-                        {isConnected && (
-                            <>
-                                <span className="absolute inset-0 rounded-full bg-red-500/30 animate-ping" style={{animationDuration: '2s'}}></span>
-                                <span className="absolute inset-[-4px] rounded-full border-2 border-red-400/20 animate-ping" style={{animationDuration: '3s'}}></span>
-                            </>
-                        )}
-
-                        {isConnected ? (
-                            // Stop icon
-                            <svg className="w-8 h-8 text-white relative z-10" fill="currentColor" viewBox="0 0 24 24">
-                                <rect x="6" y="6" width="12" height="12" rx="2" />
-                            </svg>
-                        ) : isConnecting ? (
-                            // Spinner
-                            <svg className="w-8 h-8 text-white animate-spin" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                        ) : (
-                            // Mic icon
-                            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 15a3 3 0 003-3V5a3 3 0 00-6 0v7a3 3 0 003 3z" />
-                            </svg>
-                        )}
-                    </button>
-                </div>
-
-                {/* Status text & Manual Finish-Speaking / Skip Controls */}
-                <div className="flex flex-wrap items-center justify-center gap-2 mb-2 px-4">
-                    <p className="text-center text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-                        {isConnected
-                            ? isAiSpeaking
-                                ? (voiceConfig.antiInterruptMode ?? 'finish_speaking') === 'finish_speaking'
-                                    ? `🔊 ${assistantName}說話中（講完自動換你說）`
-                                    : `🔊 ${assistantName}說話中（靠近說話可打斷）`
-                                : isWaitingManualReply
-                                    ? `🤔 ${assistantName}正在整理回應中...`
-                                    : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
-                                        ? '✋ 長話專講中：想講多久都可以，講完按右邊「我說完了」'
-                                        : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
-                            : isConnecting
-                                ? `正在連線到${assistantName}...`
-                                : '點擊麥克風開始語音對話'}
-                    </p>
-                    {isConnected && !isAiSpeaking && isWaitingManualReply && (
-                        <button
-                            type="button"
-                            onClick={handleCancelWaitingReply}
-                            className="px-3 py-1 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
-                            title="取消等待並立即重新開啟麥克風繼續說話"
-                        >
-                            ↩️ 繼續說話
-                        </button>
-                    )}
-                    {isConnected && !isAiSpeaking && !isWaitingManualReply && ((voiceConfig.turnDetectMode ?? 'auto') === 'manual' || hasPendingUserSpeech) && (
-                        <button
-                            type="button"
-                            onClick={() => void handleManualFinishSpeaking()}
-                            className="px-3 py-1 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-sm shrink-0 transition-colors"
-                            title="立即告知小家人你已經說完了，請她馬上回應"
-                        >
-                            ✋ 我說完了・請回應
-                        </button>
-                    )}
-                    {isConnected && isAiSpeaking && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                mutedTurnRef.current = true;
-                                pendingDecodesRef.current = 0;
-                                audioSourcesRef.current.forEach(s => { try { s.stop(); } catch {} });
-                                audioSourcesRef.current.clear();
-                                nextStartTimeRef.current = 0;
-                                lastPlaybackExpectedEndWallMsRef.current = 0;
-                                modelSpeakingRef.current = false;
-                                micCooldownUntilRef.current = Date.now() + 250;
-                                setIsAiSpeaking(false);
-                                rearmManualTurnIfReady();
-                            }}
-                            className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
-                            title="立即停止播放小家人目前聲音"
-                        >
-                            🔇 略過聲音
-                        </button>
-                    )}
-                </div>
-
-                {/* Text input + Ephemeral Photo/Short-Video Upload — always available */}
-                <form onSubmit={handleSubmit} className="px-4 sm:px-6 pt-2 pb-1 space-y-2">
-                    <input
-                        ref={mediaInputRef}
-                        type="file"
-                        accept="image/*,video/*"
-                        multiple
-                        hidden
-                        onChange={(e) => void handleMediaFilesSelected(e)}
-                    />
-                    {(pendingMedia.length > 0 || mediaNotice) && (
-                        <div className="p-2.5 rounded-xl bg-surface/90 dark:bg-zinc-900/90 border border-purple-500/35 space-y-2 animate-fade-in">
-                            {pendingMedia.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-2">
-                                    {pendingMedia.map((item) => (
-                                        <div
-                                            key={item.id}
-                                            className="relative group rounded-lg overflow-hidden border border-zinc-300 dark:border-zinc-700 bg-background shrink-0"
-                                        >
-                                            {item.kind === 'image' ? (
-                                                <img
-                                                    src={item.previewUrl}
-                                                    alt="待分析照片預覽"
-                                                    className="w-14 h-14 object-cover"
-                                                />
-                                            ) : (
-                                                <div className="h-14 px-3 flex items-center gap-2 text-xs text-content">
-                                                    <span className="text-lg">🎬</span>
-                                                    <div>
-                                                        <p className="font-semibold leading-tight">
-                                                            短影片{item.durationSec ? ` ${Math.round(item.durationSec)} 秒` : ''}
-                                                        </p>
-                                                        <p className="text-[0.6875rem] text-zinc-500">
-                                                            含聲音・{formatFileSizeMB(item.sizeBytes)}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            )}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemovePendingMedia(item.id)}
-                                                aria-label="移除這項媒體"
-                                                className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-xs flex items-center justify-center hover:bg-red-600 transition-colors"
-                                            >
-                                                ✕
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            {mediaNotice ? (
-                                <p className="text-xs text-amber-700 dark:text-amber-300">{mediaNotice}</p>
-                            ) : (
-                                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-snug">
-                                    🔒 原檔不儲存於本機，分析時會加密傳送至 Google Gemini API（較大短影片完成後立即刪除）；僅保留文字分析結果供記憶參考。請勿上傳證件或私密影像。
-                                </p>
-                            )}
+                {/* Status + inline waveform strip (compact single line on md+) */}
+                <div className={`flex flex-col md:flex-row md:items-center md:justify-center gap-1.5 md:gap-3 px-4 md:px-6 ${isConnected ? 'pt-2 pb-0.5 md:pt-1.5 md:pb-1' : 'pt-1.5 pb-0.5 md:pt-1.5 md:pb-0.5'}`}>
+                    {isConnected && (
+                        <div className="w-full md:w-auto flex justify-center shrink-0">
+                            <MicWaveformBar
+                                analyser={micAnalyser}
+                                isActive={isConnected}
+                                micPassingRef={micPassingRef}
+                                accent="purple"
+                                compact
+                            />
                         </div>
                     )}
-                    <div className="relative flex items-center">
+
+                    {/* Status text & Manual Finish-Speaking / Skip Controls (hidden on mobile here; shown right beneath big mic on mobile) */}
+                    <div className="hidden md:flex flex-wrap items-center justify-center gap-2 min-w-0">
+                        <p className="text-center text-xs text-zinc-600 dark:text-zinc-400 font-medium truncate">
+                            {isConnected
+                                ? isAiSpeaking
+                                    ? (voiceConfig.antiInterruptMode ?? 'finish_speaking') === 'finish_speaking'
+                                        ? `🔊 ${assistantName}說話中（講完自動換你說）`
+                                        : `🔊 ${assistantName}說話中（靠近說話可打斷）`
+                                    : isWaitingManualReply
+                                        ? `🤔 ${assistantName}正在整理回應中...`
+                                        : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
+                                            ? '✋ 長話專講中：講完按右邊「我說完了」'
+                                            : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
+                                : isConnecting
+                                    ? `正在連線到${assistantName}...`
+                                    : '點擊左側麥克風開始語音，或直接打字／上傳照片短片'}
+                        </p>
+                        {isConnected && !isAiSpeaking && isWaitingManualReply && (
+                            <button
+                                type="button"
+                                onClick={handleCancelWaitingReply}
+                                className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
+                                title="取消等待並立即重新開啟麥克風繼續說話"
+                            >
+                                ↩️ 繼續說話
+                            </button>
+                        )}
+                        {isConnected && !isAiSpeaking && !isWaitingManualReply && ((voiceConfig.turnDetectMode ?? 'auto') === 'manual' || hasPendingUserSpeech) && (
+                            <button
+                                type="button"
+                                onClick={() => void handleManualFinishSpeaking()}
+                                className="px-2.5 py-0.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-sm shrink-0 transition-colors"
+                                title="立即告知小家人你已經說完了，請她馬上回應"
+                            >
+                                ✋ 我說完了・請回應
+                            </button>
+                        )}
+                        {isConnected && isAiSpeaking && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    mutedTurnRef.current = true;
+                                    pendingDecodesRef.current = 0;
+                                    audioSourcesRef.current.forEach(s => { try { s.stop(); } catch {} });
+                                    audioSourcesRef.current.clear();
+                                    nextStartTimeRef.current = 0;
+                                    lastPlaybackExpectedEndWallMsRef.current = 0;
+                                    modelSpeakingRef.current = false;
+                                    micCooldownUntilRef.current = Date.now() + 250;
+                                    setIsAiSpeaking(false);
+                                    rearmManualTurnIfReady();
+                                }}
+                                className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
+                                title="立即停止播放小家人目前聲音"
+                            >
+                                🔇 略過聲音
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Main Controls: stacked on mobile (< md), sleek inline single row on tablet landscape/desktop (md+) */}
+                <div className="flex flex-col md:flex-row md:items-center gap-0 md:gap-3 px-0 md:px-6 md:py-1">
+                    {/* Mic Button */}
+                    <div className={`flex justify-center shrink-0 ${isConnected ? 'py-2 pb-1 md:p-0' : 'py-2.5 pb-1.5 md:p-0'}`}>
                         <button
                             type="button"
-                            onClick={() => mediaInputRef.current?.click()}
-                            disabled={isAnalyzingMedia}
-                            title="上傳照片（最多 3 張）或 15 秒內短影片（含聲音）讓小家人分析，原檔不儲存"
-                            aria-label="上傳照片或短影片分析"
-                            className={`absolute left-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-base transition-colors disabled:opacity-40 ${
-                                pendingMedia.length > 0
-                                    ? 'bg-purple-500/20 text-purple-600 dark:text-purple-300'
-                                    : 'text-zinc-500 hover:text-content hover:bg-zinc-200/70 dark:hover:bg-zinc-800'
+                            onClick={toggleConnection}
+                            aria-label={isConnected ? '結束語音對話' : isConnecting ? '連線中' : '開始語音對話'}
+                            className={`relative w-16 h-16 md:w-12 md:h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
+                                isConnected
+                                    ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-lg shadow-red-500/40 hover:shadow-red-500/60 scale-110 md:scale-100'
+                                    : isConnecting
+                                        ? 'bg-gradient-to-br from-yellow-500 to-amber-600 shadow-lg shadow-yellow-500/40 animate-pulse'
+                                        : 'bg-gradient-to-br from-purple-500 to-pink-600 shadow-lg shadow-purple-500/40 hover:shadow-purple-500/60 hover:scale-105 active:scale-95'
                             }`}
+                            title={isConnected ? '結束語音對話' : isConnecting ? '連線中...' : '開始語音對話'}
                         >
-                            📷
-                        </button>
-                        <input
-                            ref={inputRef}
-                            type="text"
-                            value={input}
-                            onChange={(e) => setInput(e.target.value)}
-                            placeholder={
-                                pendingMedia.length > 0
-                                    ? '想問什麼都可以（留空也會自動幫你重點分析）...'
-                                    : isConnected
-                                      ? '也可以打字，或上傳照片／短影片...'
-                                      : '輸入文字，或上傳照片／短影片...'
-                            }
-                            className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl pl-12 pr-12 py-2.5 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all shadow-sm text-sm text-content placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
-                        />
-                        <button
-                            type="submit"
-                            disabled={isAnalyzingMedia || (!input.trim() && pendingMedia.length === 0)}
-                            aria-label={pendingMedia.length > 0 ? '送出照片或短影片分析' : '傳送文字訊息'}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                            {/* Pulse rings when connected */}
+                            {isConnected && (
+                                <>
+                                    <span className="absolute inset-0 rounded-full bg-red-500/30 animate-ping" style={{animationDuration: '2s'}}></span>
+                                    <span className="absolute inset-[-4px] md:inset-[-3px] rounded-full border-2 border-red-400/20 animate-ping" style={{animationDuration: '3s'}}></span>
+                                </>
+                            )}
+
+                            {isConnected ? (
+                                <svg className="w-8 h-8 md:w-5 md:h-5 text-white relative z-10" fill="currentColor" viewBox="0 0 24 24">
+                                    <rect x="6" y="6" width="12" height="12" rx="2" />
+                                </svg>
+                            ) : isConnecting ? (
+                                <svg className="w-8 h-8 md:w-5 md:h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            ) : (
+                                <svg className="w-8 h-8 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 15a3 3 0 003-3V5a3 3 0 00-6 0v7a3 3 0 003 3z" />
+                                </svg>
+                            )}
                         </button>
                     </div>
-                </form>
-                <div className="px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2 text-center">
+
+                    {/* Mobile-only Status text & Controls right beneath the big mic */}
+                    <div className="flex md:hidden flex-wrap items-center justify-center gap-2 mb-2 px-4">
+                        <p className="text-center text-xs text-zinc-600 dark:text-zinc-400 font-medium">
+                            {isConnected
+                                ? isAiSpeaking
+                                    ? (voiceConfig.antiInterruptMode ?? 'finish_speaking') === 'finish_speaking'
+                                        ? `🔊 ${assistantName}說話中（講完自動換你說）`
+                                        : `🔊 ${assistantName}說話中（靠近說話可打斷）`
+                                    : isWaitingManualReply
+                                        ? `🤔 ${assistantName}正在整理回應中...`
+                                        : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
+                                            ? '✋ 長話專講中：想講多久都可以，講完按右邊「我說完了」'
+                                            : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
+                                : isConnecting
+                                    ? `正在連線到${assistantName}...`
+                                    : '點擊麥克風開始語音對話'}
+                        </p>
+                        {isConnected && !isAiSpeaking && isWaitingManualReply && (
+                            <button
+                                type="button"
+                                onClick={handleCancelWaitingReply}
+                                className="px-3 py-1 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
+                                title="取消等待並立即重新開啟麥克風繼續說話"
+                            >
+                                ↩️ 繼續說話
+                            </button>
+                        )}
+                        {isConnected && !isAiSpeaking && !isWaitingManualReply && ((voiceConfig.turnDetectMode ?? 'auto') === 'manual' || hasPendingUserSpeech) && (
+                            <button
+                                type="button"
+                                onClick={() => void handleManualFinishSpeaking()}
+                                className="px-3 py-1 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-sm shrink-0 transition-colors"
+                                title="立即告知小家人你已經說完了，請她馬上回應"
+                            >
+                                ✋ 我說完了・請回應
+                            </button>
+                        )}
+                        {isConnected && isAiSpeaking && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    mutedTurnRef.current = true;
+                                    pendingDecodesRef.current = 0;
+                                    audioSourcesRef.current.forEach(s => { try { s.stop(); } catch {} });
+                                    audioSourcesRef.current.clear();
+                                    nextStartTimeRef.current = 0;
+                                    lastPlaybackExpectedEndWallMsRef.current = 0;
+                                    modelSpeakingRef.current = false;
+                                    micCooldownUntilRef.current = Date.now() + 250;
+                                    setIsAiSpeaking(false);
+                                    rearmManualTurnIfReady();
+                                }}
+                                className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
+                                title="立即停止播放小家人目前聲音"
+                            >
+                                🔇 略過聲音
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Text input + Ephemeral Photo/Short-Video Upload — always available */}
+                    <form onSubmit={handleSubmit} className="flex-1 min-w-0 px-4 md:px-0 pt-2 md:pt-0 pb-1 md:pb-0 space-y-2">
+                        <input
+                            ref={mediaInputRef}
+                            type="file"
+                            accept="image/*,video/*"
+                            multiple
+                            hidden
+                            onChange={(e) => void handleMediaFilesSelected(e)}
+                        />
+                        {(pendingMedia.length > 0 || mediaNotice) && (
+                            <div className="p-2.5 rounded-xl bg-surface/90 dark:bg-zinc-900/90 border border-purple-500/35 space-y-2 animate-fade-in">
+                                {pendingMedia.length > 0 && (
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {pendingMedia.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className="relative group rounded-lg overflow-hidden border border-zinc-300 dark:border-zinc-700 bg-background shrink-0"
+                                            >
+                                                {item.kind === 'image' ? (
+                                                    <img
+                                                        src={item.previewUrl}
+                                                        alt="待分析照片預覽"
+                                                        className="w-14 h-14 object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="h-14 px-3 flex items-center gap-2 text-xs text-content">
+                                                        <span className="text-lg">🎬</span>
+                                                        <div>
+                                                            <p className="font-semibold leading-tight">
+                                                                短影片{item.durationSec ? ` ${Math.round(item.durationSec)} 秒` : ''}
+                                                            </p>
+                                                            <p className="text-[0.6875rem] text-zinc-500">
+                                                                含聲音・{formatFileSizeMB(item.sizeBytes)}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRemovePendingMedia(item.id)}
+                                                    aria-label="移除這項媒體"
+                                                    className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-xs flex items-center justify-center hover:bg-red-600 transition-colors"
+                                                >
+                                                    ✕
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                {mediaNotice ? (
+                                    <p className="text-xs text-amber-700 dark:text-amber-300">{mediaNotice}</p>
+                                ) : (
+                                    <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-snug">
+                                        🔒 原檔不儲存於本機，分析時會加密傳送至 Google Gemini API（較大短影片完成後立即刪除）；僅保留文字分析結果供記憶參考。請勿上傳證件或私密影像。
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                        <div className="relative flex items-center">
+                            <button
+                                type="button"
+                                onClick={() => mediaInputRef.current?.click()}
+                                disabled={isAnalyzingMedia}
+                                title="上傳照片（最多 3 張）或 15 秒內短影片（含聲音）讓小家人分析，原檔不儲存"
+                                aria-label="上傳照片或短影片分析"
+                                className={`absolute left-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-base transition-colors disabled:opacity-40 ${
+                                    pendingMedia.length > 0
+                                        ? 'bg-purple-500/20 text-purple-600 dark:text-purple-300'
+                                        : 'text-zinc-500 hover:text-content hover:bg-zinc-200/70 dark:hover:bg-zinc-800'
+                                }`}
+                            >
+                                📷
+                            </button>
+                            <input
+                                ref={inputRef}
+                                type="text"
+                                value={input}
+                                onChange={(e) => setInput(e.target.value)}
+                                placeholder={
+                                    pendingMedia.length > 0
+                                        ? '想問什麼都可以（留空也會自動幫你重點分析）...'
+                                        : isConnected
+                                          ? '也可以打字，或上傳照片／短影片...'
+                                          : '輸入文字，或上傳照片／短影片...'
+                                }
+                                className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl pl-12 pr-12 py-2.5 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all shadow-sm text-sm text-content placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
+                            />
+                            <button
+                                type="submit"
+                                disabled={isAnalyzingMedia || (!input.trim() && pendingMedia.length === 0)}
+                                aria-label={pendingMedia.length > 0 ? '送出照片或短影片分析' : '傳送文字訊息'}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div className="px-4 pb-[max(0.45rem,env(safe-area-inset-bottom))] md:pb-1.5 pt-0.5 text-center">
                     <span className="text-[0.6875rem] text-zinc-500/90 dark:text-zinc-400/80 select-none">
                         v{APP_VERSION} · © 2026 Cody老爹與AI協作
                     </span>

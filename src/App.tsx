@@ -5,6 +5,7 @@ import ChatView from './components/ChatView';
 import SettingsDrawer from './components/SettingsDrawer';
 import OnboardingWizard from './components/OnboardingWizard';
 import UserGuideModal from './components/UserGuideModal';
+import AutoUpdateGuard from './components/AutoUpdateGuard';
 
 const CookingGuardView = lazy(() => import('./components/CookingGuardView'));
 
@@ -43,6 +44,7 @@ const AppShell: React.FC = () => {
     <div
       className={`flex flex-col h-screen supports-[height:100dvh]:h-dvh bg-background text-content overflow-hidden selection:bg-primary/25 text-sm ${fontFamilyClass}`}
     >
+      <AutoUpdateGuard />
       {installPrompt && (
         <div className="shrink-0 z-30 px-4 py-1.5 bg-purple-600/15 border-b border-purple-500/30 flex items-center justify-between gap-2 text-xs">
           <span className="text-content font-medium truncate">📱 可將「{settings.appName}」安裝至手機桌面當作獨立 App 使用</span>

@@ -2,6 +2,15 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.2.0 — 2026-12-20（智慧自動更新機制 ＋ 平板橫幅底部對話列精簡）
+- **新增零後端智慧自動更新（`AutoUpdateGuard.tsx`）**：
+  - `vite.config.ts` 於建置時自動產出 `dist/version.json`（僅含版號、日期與建置 ID），`vercel.json` 針對 `/version.json`、`/sw.js`、`/index.html` 設定 `no-cache, no-store, must-revalidate`。
+  - 在開啟 APP、從背景切回前台（`visibilitychange` / `focus`）與每 15 分鐘自動檢查新版；**僅於閒置時（無語音通話、小灶神未倒數／未警報、未正在輸入文字）靜默自動重新整理**，並以 `sessionStorage` 防止同一版號重複迴圈重整。
+  - 更新完成後顯示簡短提示「✨ 已自動更新至最新版本」；若正在通話或煮食守護中則先於頂端顯示不擋路橫幅「聊完／關火後將自動更新」（亦支援手動點「立即更新」）。
+- **精簡平板橫幅與寬螢幕底部對話區（`ChatView.tsx`、`MicWaveformBar.tsx`）**：
+  - 平板橫幅／桌面寬螢幕（`md:` 以上）將麥克風按鈕縮小為俐落 `48×48` 並與文字輸入框合併為 **單一橫向控制列**，收音音波膠囊改為精簡 `compact` 樣式與狀態列並排顯示，底部區塊高度大幅縮減約 **55%～64%**，保留更多聊天閱讀空間。
+  - 手機直立畫面（`< md`）維持原本好按的大麥克風垂直排版。
+
 ## v1.1.6 — 2026-12-20（新增專業風格操作總流程圖 PNG ＋ HTML）
 - 新增 **`public/xiaojiaren-workflow-diagram.html`**（矢量箭頭與四軌泳道排版）並以無頭 Chrome 輸出 **2800×3328 px Retina 高解析 PNG** **`public/xiaojiaren-workflow-diagram.png`**（1.23 MB，適合 LINE 群組直接轉傳與簡報展示）。
 - 完整涵蓋 `PHASE 01 首次啟用準備`、`PHASE 02 入口分流`、`PHASE 03 四大核心工作流（語音陪伴／路名定位與導航／拍照與短片分析／小灶神煮食守護）`、`PHASE 04 記憶與跨裝置 .json 備份` 與底部隱私及安全聲明。
