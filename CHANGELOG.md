@@ -2,6 +2,10 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.1.6 — 2026-12-20（新增專業風格操作總流程圖 PNG ＋ HTML）
+- 新增 **`public/xiaojiaren-workflow-diagram.html`**（矢量箭頭與四軌泳道排版）並以無頭 Chrome 輸出 **2800×3328 px Retina 高解析 PNG** **`public/xiaojiaren-workflow-diagram.png`**（1.23 MB，適合 LINE 群組直接轉傳與簡報展示）。
+- 完整涵蓋 `PHASE 01 首次啟用準備`、`PHASE 02 入口分流`、`PHASE 03 四大核心工作流（語音陪伴／路名定位與導航／拍照與短片分析／小灶神煮食守護）`、`PHASE 04 記憶與跨裝置 .json 備份` 與底部隱私及安全聲明。
+
 ## v1.1.5 — 2026-12-19（新增獨立圖文小撇步網頁版＋可列印 A4 PDF 手冊）
 - 新增獨立自含圖文操作手冊 **`public/xiaojiaren-tips-guide.html`**（離線可用、無外部 CDN 追蹤、內嵌 4 款台灣居家料理橫幅與真實 UI 編號導覽圖，支援響應式排版、系統字體縮放與一鍵列印輸出 PDF）。
 - 以無頭 Chrome 輸出排版精準的 **6 頁 A4 PDF 手冊** **`public/xiaojiaren-tips-guide.pdf`**（3.41 MB），方便直接轉傳 LINE 家族群組與存入 Keep 筆記。

@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小家人 × 小灶神｜專業操作總流程圖（v1.1.6）</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --ink: #16182a;
+      --muted: #565d75;
+      --line: #d9dfec;
+      --line-strong: #94a3b8;
+      --indigo: #4338ca;
+      --indigo-bg: #eef2ff;
+      --violet: #6d28d9;
+      --violet-bg: #f5f3ff;
+      --violet-bd: #c4b5fd;
+      --emerald: #047857;
+      --emerald-bg: #ecfdf5;
+      --emerald-bd: #6ee7b7;
+      --teal: #0f766e;
+      --teal-bg: #f0fdfa;
+      --teal-bd: #5eead4;
+      --flame: #c2410c;
+      --flame-bg: #fff7ed;
+      --flame-bd: #fdba74;
+      --cobalt: #1d4ed8;
+      --cobalt-bg: #eff6ff;
+      --cobalt-bd: #93c5fd;
+      --navy: #171a33;
+      --amber: #92400e;
+      --amber-bg: #fffbeb;
+      --amber-bd: #fcd34d;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      width: 1400px;
+      margin: 0 auto;
+      padding: 36px 40px 30px;
+      background-color: var(--bg);
+      background-image: radial-gradient(#cfd6e6 1.1px, transparent 1.1px);
+      background-size: 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(125deg, #161830 0%, #2a2458 55%, #7c2d12 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 26px 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: 0 10px 28px rgba(22, 24, 48, 0.16);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logo-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      padding: 9px;
+      flex-shrink: 0;
+    }
+
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .kicker {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #fde68a;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.18;
+    }
+
+    .header p {
+      margin: 6px 0 0;
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .header-badges {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .h-pill {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .h-pill.accent {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+    }
+
+    /* Phase Container */
+    .phase {
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 18px;
+      padding: 20px 24px 22px;
+      box-shadow: 0 4px 16px rgba(22, 24, 42, 0.045);
+    }
+
+    .phase-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .phase-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .phase-tag {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: #fff;
+      background: var(--indigo);
+    }
+
+    .phase-tag.slate { background: #334155; }
+    .phase-tag.cobalt { background: var(--cobalt); }
+    .phase-tag.dark { background: var(--navy); }
+
+    .phase-sub {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Connector SVG rows */
+    .connector {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+
+    /* Phase 1 Horizontal Steps */
+    .setup-row {
+      display: grid;
+      grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr;
+      align-items: stretch;
+    }
+
+    .step-card {
+      background: var(--indigo-bg);
+      border: 1.5px solid #c7d2fe;
+      border-radius: 14px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-card.optional {
+      background: #f8fafc;
+      border-style: dashed;
+      border-color: #94a3b8;
+    }
+
+    .step-num-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--indigo);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-card.optional .step-num {
+      background: #475569;
+    }
+
+    .step-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: #fff;
+      border: 1px solid #c7d2fe;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .step-card.optional .step-badge {
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .step-card h3 {
+      margin: 2px 0 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .step-card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #3f455d;
+    }
+
+    .h-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Phase 2 Central Decision Hub */
+    .hub-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hub-pill {
+      background: linear-gradient(90deg, #1e1b4b, #312e81);
+      color: #fff;
+      border-radius: 999px;
+      padding: 14px 40px;
+      text-align: center;
+      box-shadow: 0 8px 22px rgba(30, 27, 75, 0.22);
+      border: 2px solid #818cf8;
+    }
+
+    .hub-pill strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .hub-pill span {
+      display: block;
+      font-size: 13.5px;
+      color: #e0e7ff;
+      margin-top: 2px;
+    }
+
+    /* Phase 3 Four Swimlanes */
+    .lanes {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .lane {
+      border-radius: 16px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      padding: 16px 15px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      box-shadow: 0 5px 16px rgba(22, 24, 42, 0.05);
+    }
+
+    .lane.violet { background: var(--violet-bg); border-color: var(--violet-bd); }
+    .lane.emerald { background: var(--emerald-bg); border-color: var(--emerald-bd); }
+    .lane.teal { background: var(--teal-bg); border-color: var(--teal-bd); }
+    .lane.flame { background: var(--flame-bg); border-color: var(--flame-bd); }
+
+    .lane-head {
+      border-radius: 11px;
+      padding: 11px 12px;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .lane.violet .lane-head { background: linear-gradient(135deg, #6d28d9, #9333ea); }
+    .lane.emerald .lane-head { background: linear-gradient(135deg, #047857, #10b981); }
+    .lane.teal .lane-head { background: linear-gradient(135deg, #0f766e, #14b8a6); }
+    .lane.flame .lane-head { background: linear-gradient(135deg, #c2410c, #ea580c); }
+
+    .lane-code {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      opacity: 0.9;
+    }
+
+    .lane-head h2 {
+      margin: 2px 0 0;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .lane-entry {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: #fff;
+      border: 1.5px dashed var(--line-strong);
+      color: var(--ink);
+    }
+
+    .lane.violet .lane-entry { border-color: #8b5cf6; color: #5b21b6; }
+    .lane.emerald .lane-entry { border-color: #10b981; color: #065f46; }
+    .lane.teal .lane-entry { border-color: #14b8a6; color: #115e59; }
+    .lane.flame .lane-entry { border-color: #ea580c; color: #9a3412; }
+
+    .v-arrow {
+      display: flex;
+      justify-content: center;
+      padding: 4px 0;
+    }
+
+    .node {
+      background: #fff;
+      border: 1px solid #d5dbe8;
+      border-radius: 11px;
+      padding: 11px 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.035);
+    }
+
+    .node strong {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .node span {
+      display: block;
+      font-size: 12.8px;
+      line-height: 1.46;
+      color: #464e66;
+    }
+
+    .node.result {
+      border-width: 1.5px;
+    }
+
+    .lane.violet .node.result { border-color: #8b5cf6; background: #faf8ff; }
+    .lane.emerald .node.result { border-color: #10b981; background: #f2fdf8; }
+    .lane.teal .node.result { border-color: #14b8a6; background: #f2fdfa; }
+    .lane.flame .node.result { border-color: #ea580c; background: #fffaf5; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+
+    .lane.emerald .chip { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+    .lane.teal .chip { background: #ccfbf1; color: #115e59; border-color: #5eead4; }
+    .lane.flame .chip { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+    .lane.violet .chip { background: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
+
+    .lane-example {
+      margin-top: auto;
+      padding-top: 11px;
+    }
+
+    .ex-box {
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12.2px;
+      line-height: 1.42;
+      font-weight: 600;
+      color: #2c2440;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(100, 116, 139, 0.25);
+    }
+
+    .ex-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    /* Phase 4 Persistence Row */
+    .end-row {
+      display: grid;
+      grid-template-columns: 1fr 44px 1fr 44px 1fr;
+      align-items: stretch;
+    }
+
+    .end-card {
+      background: var(--cobalt-bg);
+      border: 1.5px solid var(--cobalt-bd);
+      border-radius: 13px;
+      padding: 14px 16px;
+    }
+
+    .end-card h3 {
+      margin: 0 0 5px;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+
+    .end-card p {
+      margin: 0;
+      font-size: 13.2px;
+      line-height: 1.48;
+      color: #334155;
+    }
+
+    /* Bottom Strip */
+    .bottom-strip {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 16px;
+    }
+
+    .strip-box {
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 13.2px;
+      line-height: 1.48;
+    }
+
+    .strip-box.privacy {
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      color: #064e3b;
+    }
+
+    .strip-box.safety {
+      background: var(--amber-bg);
+      border: 1.5px solid var(--amber-bd);
+      color: #78350f;
+    }
+
+    .strip-icon {
+      font-size: 20px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1.5px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Inline SVG arrowheads helper */
+    .arrow-svg {
+      display: block;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      @page {
+        size: 1400px 1860px;
+        margin: 0;
+      }
+      .canvas {
+        width: 1400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas" id="diagram">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo-box">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzhiNWNmNiIgLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1NSUiIHN0b3AtY29sb3I9IiNhODU1ZjciIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2VjNDg5OSIgLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InJvb2YiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZjNlOGZmIiAvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjYmcpIiAvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTk2IiBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMSIgLz4KICA8IS0tIFJvb2YgJiBDb3p5IEhvdXNlIC0tPgogIDxwYXRoCiAgICBkPSJNMTE2IDI0NCBMMjU2IDEyMiBMMzk2IDI0NCBMMzY2IDI0NCBMMzY2IDM3NiBDMzY2IDM5MiAzNTMgNDA0IDMzOCA0MDQgTDE3NCA0MDQgQzE1OSA0MDQgMTQ2IDM5MiAxNDYgMzc2IEwxNDYgMjQ0IFoiCiAgICBmaWxsPSJ1cmwoI3Jvb2YpIgogICAgZmlsbC1vcGFjaXR5PSIwLjk2IgogIC8+CiAgPCEtLSBXYXJtIEhlYXJ0IC8gVm9pY2UgQ29yZSBpbnNpZGUgSG91c2UgLS0+CiAgPHBhdGgKICAgIGQ9Ik0yNTYgMzUwIEMyNTYgMzUwIDE5OCAzMTIgMTk4IDI2OSBDMTk4IDI0NyAyMTUgMjMyIDIzNCAyMzIgQzI0NSAyMzIgMjUyIDIzOCAyNTYgMjQ1IEMyNjAgMjM4IDI2NyAyMzIgMjc4IDIzMiBDMjk3IDIzMiAzMTQgMjQ3IDMxNCAyNjkgQzMxNCAzMTIgMjU2IDM1MCAyNTYgMzUwIFoiCiAgICBmaWxsPSIjZWM0ODk5IgogIC8+CiAgPCEtLSBTdWJ0bGUgc291bmR3YXZlcyBvbiByb29mIHBlYWsgLS0+CiAgPHBhdGgKICAgIGQ9Ik0yMTQgMTA2IFEyNTYgNzYgMjk4IDEwNiIKICAgIGZpbGw9Im5vbmUiCiAgICBzdHJva2U9IiNmZmZmZmYiCiAgICBzdHJva2Utd2lkdGg9IjE0IgogICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogICAgc3Ryb2tlLW9wYWNpdHk9IjAuODUiCiAgLz4KPC9zdmc+Cg==" alt="小家人 Logo" />
+        </div>
+        <div>
+          <div class="kicker">System Workflow &amp; User Operation Flowchart</div>
+          <h1>小家人 × 小灶神　操作總流程圖</h1>
+          <p>從首次啟用、語音與文字分流，到四大核心情境與跨裝置記憶延續，一張圖完整掌握。</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <div class="pill-row">
+          <span class="h-pill accent">版本 v1.1.6</span>
+          <span class="h-pill">免安裝 PWA</span>
+        </div>
+        <div class="pill-row">
+          <span class="h-pill">零開發者後端</span>
+          <span class="h-pill">資料只存本機</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Connector: Header -> Phase 1 -->
+    <svg class="connector" height="24" viewBox="0 0 1320 24" aria-hidden="true">
+      <line x1="660" y1="0" x2="660" y2="17" stroke="#64748b" stroke-width="2.5" />
+      <polygon points="653,15 667,15 660,24" fill="#64748b" />
+    </svg>
+
+    <!-- PHASE 1: SETUP -->
+    <section class="phase">
+      <div class="phase-head">
+        <div class="phase-title">
+          <span class="phase-tag">PHASE 01</span>
+          <span>首次啟用準備（一次設定，長期使用）</span>
+        </div>
+        <span class="phase-sub">支援 iOS Safari、Android Chrome 與電腦瀏覽器</span>
+      </div>
+
+      <div class="setup-row">
+        <div class="step-card">
+          <div class="step-num-row">
+            <span class="step-num">1</span>
+            <span class="step-badge">免下載</span>
+          </div>
+          <h3>開啟小家人網址</h3>
+          <p>點開專屬網址進入首頁，自動載入介面；無需註冊帳號、不會上傳個資。</p>
+        </div>
+
+        <div class="h-arrow">
+          <svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true">
+            <line x1="2" y1="8" x2="27" y2="8" stroke="#4338ca" stroke-width="2.5" stroke-linecap="round" />
+            <polygon points="25,2 36,8 25,14" fill="#4338ca" />
+          </svg>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num-row">
+            <span class="step-num">2</span>
+            <span class="step-badge">免費額度</span>
+          </div>
+          <h3>取得 Gemini API Key</h3>
+          <p>前往 Google AI Studio 以個人帳號建立金鑰（支援多組金鑰以逗號貼入自動輪替）。</p>
+        </div>
+
+        <div class="h-arrow">
+          <svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true">
+            <line x1="2" y1="8" x2="27" y2="8" stroke="#4338ca" stroke-width="2.5" stroke-linecap="round" />
+            <polygon points="25,2 36,8 25,14" fill="#4338ca" />
+          </svg>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num-row">
+            <span class="step-num">3</span>
+            <span class="step-badge">亮綠燈確認</span>
+          </div>
+          <h3>貼入「系統」並測試</h3>
+          <p>右上角「系統」貼入金鑰、允許麥克風與定位，按測試確認連線與喇叭正常。</p>
+        </div>
+
+        <div class="h-arrow">
+          <svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true">
+            <line x1="2" y1="8" x2="27" y2="8" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 3" />
+            <polygon points="25,2 36,8 25,14" fill="#64748b" />
+          </svg>
+        </div>
+
+        <div class="step-card optional">
+          <div class="step-num-row">
+            <span class="step-num">4</span>
+            <span class="step-badge">建議加做</span>
+          </div>
+          <h3>加入手機主畫面</h3>
+          <p>Safari「分享→加入主畫面」／Chrome「⋮→安裝」，全螢幕操作防誤觸返回鍵。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Connector: Phase 1 -> Phase 2 Hub -->
+    <svg class="connector" height="28" viewBox="0 0 1320 28" aria-hidden="true">
+      <line x1="660" y1="0" x2="660" y2="20" stroke="#334155" stroke-width="2.5" />
+      <polygon points="653,18 667,18 660,27" fill="#334155" />
+    </svg>
+
+    <!-- PHASE 2: DECISION HUB -->
+    <div class="hub-wrap">
+      <div class="hub-pill">
+        <strong>PHASE 02　選擇互動入口（四大情境自由切換）</strong>
+        <span>點大麥克風直接說　・　輸入框打字　・　點相機上傳照片／短片　・　點頂列「小灶神」獨立啟動</span>
+      </div>
+    </div>
+
+    <!-- Branching Connector: Hub -> 4 Lanes -->
+    <svg class="connector" height="46" viewBox="0 0 1320 46" aria-hidden="true">
+      <!-- center stem -->
+      <line x1="660" y1="0" x2="660" y2="18" stroke="#475569" stroke-width="2.5" />
+      <!-- horizontal bus matching 4 lane centers: 159, 493, 827, 1161 -->
+      <line x1="159" y1="18" x2="1161" y2="18" stroke="#475569" stroke-width="2.5" stroke-linecap="round" />
+      <!-- drops with colored arrowheads -->
+      <line x1="159" y1="18" x2="159" y2="38" stroke="#6d28d9" stroke-width="2.5" />
+      <polygon points="152,36 166,36 159,45" fill="#6d28d9" />
+
+      <line x1="493" y1="18" x2="493" y2="38" stroke="#047857" stroke-width="2.5" />
+      <polygon points="486,36 500,36 493,45" fill="#047857" />
+
+      <line x1="827" y1="18" x2="827" y2="38" stroke="#0f766e" stroke-width="2.5" />
+      <polygon points="820,36 834,36 827,45" fill="#0f766e" />
+
+      <line x1="1161" y1="18" x2="1161" y2="38" stroke="#c2410c" stroke-width="2.5" />
+      <polygon points="1154,36 1168,36 1161,45" fill="#c2410c" />
+    </svg>
+
+    <!-- PHASE 3: 4 PARALLEL SWIMLANES -->
+    <section class="lanes" aria-label="四大核心操作流程">
+      <!-- Lane A -->
+      <article class="lane violet">
+        <div class="lane-head">
+          <div class="lane-code">FLOW A · COMPANION</div>
+          <h2>智慧語音陪伴</h2>
+        </div>
+        <div class="lane-entry">入口：大麥克風 ／ 打字聊天</div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#7c3aed" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#7c3aed"/></svg>
+        </div>
+        <div class="node">
+          <strong>挑選角色與聲線</strong>
+          <span>8 種性格、30 種男女聲線，可自訂專屬暱稱與 A- / 100% / A+ 字體。</span>
+          <div class="chips">
+            <span class="chip">長輩陪伴</span>
+            <span class="chip">幼兒保母</span>
+            <span class="chip">說故事姐姐</span>
+          </div>
+        </div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#7c3aed" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#7c3aed"/></svg>
+        </div>
+        <div class="node">
+          <strong>自然對話與防打斷</strong>
+          <span>支援國台語混合理解；預設「完整講完」防電視聲誤打斷。</span>
+        </div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#7c3aed" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#7c3aed"/></svg>
+        </div>
+        <div class="node result">
+          <strong>即時語音＋文字回覆</strong>
+          <span>想提前停聲可點「略過聲音」，並啟用 Wake Lock 防通話休眠。</span>
+        </div>
+
+        <div class="lane-example">
+          <div class="ex-box">
+            <span class="ex-label">範例指令</span>
+            「說一個小兔子找月亮的溫馨睡前故事給我孫子聽」
+          </div>
+        </div>
+      </article>
+
+      <!-- Lane B -->
+      <article class="lane emerald">
+        <div class="lane-head">
+          <div class="lane-code">FLOW B · MAPS &amp; LOCAL</div>
+          <h2>路名定位與導航</h2>
+        </div>
+        <div class="lane-entry">入口：問美食・景點・天氣</div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#047857" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#047857"/></svg>
+        </div>
+        <div class="node">
+          <strong>精準路名＋隱私去敏</strong>
+          <span>Nominatim + Photon 解析至路名鄰里，自動隱藏巷弄門牌。</span>
+          <div class="chips">
+            <span class="chip">步行 500m–1km</span>
+            <span class="chip">板橋・金華街</span>
+          </div>
+        </div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#047857" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#047857"/></svg>
+        </div>
+        <div class="node">
+          <strong>自動偵測台灣地址</strong>
+          <span>零額外 API Key，回答出現完整地址立即產生一鍵按鈕。</span>
+        </div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#047857" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#047857"/></svg>
+        </div>
+        <div class="node result">
+          <strong>一鍵開啟地圖與參考圖</strong>
+          <span>手機直開 Google Maps（可投射 CarPlay）；可選開語音導航與 Wikimedia 百科圖。</span>
+          <div class="chips">
+            <span class="chip">地圖實景</span>
+            <span class="chip">導航</span>
+            <span class="chip">圖片</span>
+          </div>
+        </div>
+
+        <div class="lane-example">
+          <div class="ex-box">
+            <span class="ex-label">範例指令</span>
+            「附近步行 10 分鐘適合長輩吃的小吃？附上完整地址」
+          </div>
+        </div>
+      </article>
+
+      <!-- Lane C -->
+      <article class="lane teal">
+        <div class="lane-head">
+          <div class="lane-code">FLOW C · MEDIA ANALYSIS</div>
+          <h2>拍照／短片即時分析</h2>
+        </div>
+        <div class="lane-entry">入口：輸入框左側相機圖示</div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#0f766e" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#0f766e"/></svg>
+        </div>
+        <div class="node">
+          <strong>選取照片或有聲短片</strong>
+          <span>支援多張照片或現場收音短片；證件與銀行卡請勿上傳。</span>
+          <div class="chips">
+            <span class="chip">最多 3 張照片</span>
+            <span class="chip">≤15 秒 / 30MB</span>
+          </div>
+        </div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#0f766e" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#0f766e"/></svg>
+        </div>
+        <div class="node">
+          <strong>自動壓縮＋多模態判讀</strong>
+          <span>照片減肥至 1280px 加速送出；AI 同步理解畫面與聲音重點。</span>
+        </div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#0f766e" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#0f766e"/></svg>
+        </div>
+        <div class="node result">
+          <strong>原檔即清・僅留文字</strong>
+          <span>原檔絕不存入本機；大於 6MB 影片分析完成立刻向雲端刪除。</span>
+          <div class="chips">
+            <span class="chip">不佔空間</span>
+            <span class="chip">可釘選記憶</span>
+          </div>
+        </div>
+
+        <div class="lane-example">
+          <div class="ex-box">
+            <span class="ex-label">範例指令</span>
+            「拍藥袋問怎麼吃」／「錄 10 秒家電異音請 AI 幫忙聽」
+          </div>
+        </div>
+      </article>
+
+      <!-- Lane D -->
+      <article class="lane flame">
+        <div class="lane-head">
+          <div class="lane-code">FLOW D · COOKING GUARD</div>
+          <h2>小灶神煮食守護</h2>
+        </div>
+        <div class="lane-entry">入口：頂列「小灶神」／語音</div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#c2410c" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#c2410c"/></svg>
+        </div>
+        <div class="node">
+          <strong>設定料理與間隔提醒</strong>
+          <span>4 款台灣動態爐火；可設 1–60 分鐘重複溫馨提醒，相容舊詞看火／顧火。</span>
+          <div class="chips">
+            <span class="chip">煮湯</span>
+            <span class="chip">燉滷</span>
+            <span class="chip">開水</span>
+            <span class="chip">煎炒</span>
+          </div>
+        </div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#c2410c" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#c2410c"/></svg>
+        </div>
+        <div class="node">
+          <strong>獨立倒數＋30% 暗屏</strong>
+          <span>背景獨立計時不受聊天斷線影響；自動純黑 OLED 暗屏與音量避讓。</span>
+        </div>
+
+        <div class="v-arrow">
+          <svg width="16" height="22" viewBox="0 0 16 22"><line x1="8" y1="0" x2="8" y2="14" stroke="#c2410c" stroke-width="2.2"/><polygon points="2,13 14,13 8,21" fill="#c2410c"/></svg>
+        </div>
+        <div class="node result">
+          <strong>六語系＋家人錄音提醒</strong>
+          <span>內建 4 錄音槽位；警報語音解除須二次確認，防電視聲誤關。</span>
+          <div class="chips">
+            <span class="chip">繁中・印尼・越</span>
+            <span class="chip">菲・英・泰</span>
+          </div>
+        </div>
+
+        <div class="lane-example">
+          <div class="ex-box">
+            <span class="ex-label">範例指令</span>
+            「幫我煮豬腳 10 分鐘，每隔兩分鐘提醒」／「我關火了」
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Converging Connector: 4 Lanes -> Phase 4 -->
+    <svg class="connector" height="44" viewBox="0 0 1320 44" aria-hidden="true">
+      <line x1="159" y1="0" x2="159" y2="18" stroke="#6d28d9" stroke-width="2.5" />
+      <line x1="493" y1="0" x2="493" y2="18" stroke="#047857" stroke-width="2.5" />
+      <line x1="827" y1="0" x2="827" y2="18" stroke="#0f766e" stroke-width="2.5" />
+      <line x1="1161" y1="0" x2="1161" y2="18" stroke="#c2410c" stroke-width="2.5" />
+      <line x1="159" y1="18" x2="1161" y2="18" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="660" y1="18" x2="660" y2="36" stroke="#1d4ed8" stroke-width="2.5" />
+      <polygon points="653,34 667,34 660,43" fill="#1d4ed8" />
+    </svg>
+
+    <!-- PHASE 4: MEMORY & HANDOFF -->
+    <section class="phase">
+      <div class="phase-head">
+        <div class="phase-title">
+          <span class="phase-tag cobalt">PHASE 04</span>
+          <span>記憶沉澱・知識庫管理・跨裝置無痛搬家</span>
+        </div>
+        <span class="phase-sub">所有資料與設定皆留存個人瀏覽器，不混入 API Key</span>
+      </div>
+
+      <div class="end-row">
+        <div class="end-card">
+          <h3>記住重點（三軌並行）</h3>
+          <p>支援「記憶」手動新增、對話泡泡右下角點「記住」一鍵釘選，以及掛斷通話／開新對話時自動萃取前情提要。</p>
+        </div>
+
+        <div class="h-arrow">
+          <svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true">
+            <line x1="2" y1="8" x2="27" y2="8" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round" />
+            <polygon points="25,2 36,8 25,14" fill="#1d4ed8" />
+          </svg>
+        </div>
+
+        <div class="end-card">
+          <h3>個人知識庫掛載</h3>
+          <p>於「系統 → 知識庫」上傳 PDF / Word / Excel / CSV / TXT / MD（單檔上限 10MB），回「記憶」勾選資料夾才提供 AI 參考。</p>
+        </div>
+
+        <div class="h-arrow">
+          <svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true">
+            <line x1="2" y1="8" x2="27" y2="8" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round" />
+            <polygon points="25,2 36,8 25,14" fill="#1d4ed8" />
+          </svg>
+        </div>
+
+        <div class="end-card">
+          <h3>跨裝置 .json 匯出／匯入</h3>
+          <p>電腦與手機之間可安心轉移記憶備份檔，<strong>嚴格排除 API Key</strong>；小灶神設定與家人錄音檔亦獨立保存不混雜。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM PRIVACY & SAFETY -->
+    <div class="bottom-strip">
+      <div class="strip-box privacy">
+        <span class="strip-icon">🔒</span>
+        <div>
+          <strong>隱私與架構保證</strong><br />
+          API Key、記憶庫、對話紀錄、小灶神設定與錄音檔全部僅存放於個人設備（<code>localStorage</code> / <code>IndexedDB</code>）；唯有聊天與分析時由瀏覽器直連 Google Gemini API，零開發者伺服器、家人彼此獨立不互通。
+        </div>
+      </div>
+      <div class="strip-box safety">
+        <span class="strip-icon">⚠</span>
+        <div>
+          <strong>免責與安全聲明</strong><br />
+          本工具為獨立開發之測試專案，與 Google 或其他第三方品牌無官方合作或背書關係。AI 回覆僅供日常參考；小灶神僅為輔助提醒，實際用火安全請務必搭配國家認證實體定時器、煙霧偵測器與瓦斯安全閥。
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span>小家人 × 小灶神　操作總流程圖（可搭配 6 頁圖文操作手冊 PDF 一併分享）</span>
+      <span>v1.1.6 · © 2026 Cody老爹與AI協作</span>
+    </footer>
+  </div>
+</body>
+</html>
