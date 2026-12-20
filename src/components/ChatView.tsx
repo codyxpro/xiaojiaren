@@ -34,10 +34,10 @@ import {
     revokeMediaPreviews,
 } from '../utils/ephemeralMedia';
 import {
-    deriveReportTitle,
     exportAsMarkdown,
     exportAsPrintablePdf,
     exportAsWordDoc,
+    synthesizeReportWithAi,
     type ExportDocumentPayload,
 } from '../utils/documentExport';
 import {
@@ -613,6 +613,8 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const [hasPendingUserSpeech, setHasPendingUserSpeech] = useState(false);
     const [liveStatusHint, setLiveStatusHint] = useState<string | null>(null);
     const [exportMenuTarget, setExportMenuTarget] = useState<string | null>(null);
+    const [isSynthesizingExport, setIsSynthesizingExport] = useState(false);
+    const synthesizingExportRef = useRef(false);
 
     // Transcription accumulation (raw kept separate so OpenCC only runs full-phrase once on turn end)
     const rawInputRef = useRef('');
@@ -694,59 +696,78 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         }
     }, []);
 
-    const handleExportSingleMessage = useCallback((msg: ChatMessage, format: 'doc' | 'pdf' | 'md') => {
-        const title = deriveReportTitle(msg.text, `${assistantName}整理重點`);
-        runExportPayload(
-            {
-                title,
-                assistantName,
-                appVersion: APP_VERSION,
-                sections: [
-                    {
-                        role: 'ai',
-                        timestamp: msg.timestamp,
-                        markdown: msg.text,
-                        sources: msg.sources,
-                    },
-                ],
-            },
-            format
-        );
-    }, [assistantName, runExportPayload]);
-
-    const handleExportConversation = useCallback((format: 'doc' | 'pdf' | 'md') => {
-        const finalized = messages.filter((m) => !m.isPartial && m.text.trim().length > 0);
-        if (finalized.length === 0) {
-            setMemoryNotice('💬 目前還沒有可匯出的對話內容喔。');
-            setExportMenuTarget(null);
+    const handleExportSingleMessage = useCallback(async (msg: ChatMessage, format: 'doc' | 'pdf' | 'md') => {
+        setExportMenuTarget(null);
+        if (!settings.apiKeys.gemini?.trim()) {
+            setMemoryNotice('⚠️ 請先於右上角「⚙️ 系統」填入 Gemini API Key，才能由 AI 彙整歸納後匯出。');
             return;
         }
-        const firstUserMsg = finalized.find((m) => m.role === 'user');
-        const title = firstUserMsg
-            ? deriveReportTitle(firstUserMsg.text, `${assistantName}對話彙整`)
-            : `${assistantName}對話彙整`;
-        runExportPayload(
-            {
-                title,
+        if (synthesizingExportRef.current) return;
+        synthesizingExportRef.current = true;
+        setIsSynthesizingExport(true);
+        setMemoryNotice('✨ AI 正在去除寒暄並彙整歸納為正式文件，請稍候...');
+        try {
+            const payload = await synthesizeReportWithAi({
+                messages: [{ role: 'ai', text: msg.text, timestamp: msg.timestamp, sources: msg.sources }],
+                rawGeminiKeys: settings.apiKeys.gemini,
+                preferredModel: settings.geminiAnalysisModel,
                 assistantName,
                 appVersion: APP_VERSION,
-                sections: finalized.map((m) => ({
+                scope: 'single',
+            });
+            runExportPayload(payload, format);
+        } catch (err: any) {
+            setMemoryNotice(`⚠️ ${err?.message || 'AI 彙整失敗，請稍後再試'}`);
+        } finally {
+            synthesizingExportRef.current = false;
+            setIsSynthesizingExport(false);
+        }
+    }, [assistantName, runExportPayload, settings.apiKeys.gemini, settings.geminiAnalysisModel]);
+
+    const handleExportConversation = useCallback(async (format: 'doc' | 'pdf' | 'md') => {
+        setExportMenuTarget(null);
+        const finalized = messages.filter((m) => !m.isPartial && m.text.trim().length > 0);
+        if (finalized.length === 0) {
+            setMemoryNotice('💬 目前還沒有可彙整匯出的對話內容喔。');
+            return;
+        }
+        if (!settings.apiKeys.gemini?.trim()) {
+            setMemoryNotice('⚠️ 請先於右上角「⚙️ 系統」填入 Gemini API Key，才能由 AI 彙整歸納後匯出。');
+            return;
+        }
+        if (synthesizingExportRef.current) return;
+        synthesizingExportRef.current = true;
+        setIsSynthesizingExport(true);
+        setMemoryNotice('✨ AI 正在跨輪彙整歸納整段對話、去除閒聊並整理表格，請稍候...');
+        try {
+            const payload = await synthesizeReportWithAi({
+                messages: finalized.map((m) => ({
                     role: m.role,
+                    text: m.text,
                     timestamp: m.timestamp,
-                    markdown: m.text,
                     sources: m.sources,
                 })),
-            },
-            format
-        );
-    }, [assistantName, messages, runExportPayload]);
+                rawGeminiKeys: settings.apiKeys.gemini,
+                preferredModel: settings.geminiAnalysisModel,
+                assistantName,
+                appVersion: APP_VERSION,
+                scope: 'conversation',
+            });
+            runExportPayload(payload, format);
+        } catch (err: any) {
+            setMemoryNotice(`⚠️ ${err?.message || 'AI 彙整失敗，請稍後再試'}`);
+        } finally {
+            synthesizingExportRef.current = false;
+            setIsSynthesizingExport(false);
+        }
+    }, [assistantName, messages, runExportPayload, settings.apiKeys.gemini, settings.geminiAnalysisModel]);
 
-    // Auto-clear memory notification toast
+    // Auto-clear memory notification toast (keep visible while AI is synthesizing an export report)
     useEffect(() => {
-        if (!memoryNotice) return;
-        const t = window.setTimeout(() => setMemoryNotice(null), 4500);
+        if (!memoryNotice || isSynthesizingExport) return;
+        const t = window.setTimeout(() => setMemoryNotice(null), 5000);
         return () => window.clearTimeout(t);
-    }, [memoryNotice]);
+    }, [memoryNotice, isSynthesizingExport]);
 
     // Resume suspended mobile AudioContext(s) when returning from lock/app switch
     useEffect(() => {
@@ -2741,37 +2762,38 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 <div className="relative shrink-0" data-export-menu>
                                     <button
                                         type="button"
+                                        disabled={isSynthesizingExport}
                                         onClick={() => setExportMenuTarget((cur) => (cur === '__all__' ? null : '__all__'))}
-                                        className="px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content shrink-0 whitespace-nowrap transition-colors"
-                                        title="將整段對話彙整匯出為 Word (.doc)、A4 PDF 或 Markdown"
+                                        className="px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content shrink-0 whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-wait"
+                                        title="由 AI 彙整歸納整段對話後匯出為 Word (.doc)、A4 PDF 或 Markdown"
                                     >
-                                        📄 <span className="hidden sm:inline">匯出對話</span><span className="sm:hidden">匯出</span>
+                                        {isSynthesizingExport ? '⏳' : '📄'} <span className="hidden sm:inline">{isSynthesizingExport ? '彙整中...' : 'AI彙整匯出'}</span><span className="sm:hidden">{isSynthesizingExport ? '彙整中' : '匯出'}</span>
                                     </button>
                                     {exportMenuTarget === '__all__' && (
-                                        <div className="fixed sm:absolute right-3 sm:right-0 top-[5.5rem] sm:top-full mt-1.5 w-44 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 shadow-2xl p-1.5 z-50 space-y-0.5 text-xs">
+                                        <div className="fixed sm:absolute right-3 sm:right-0 top-[5.5rem] sm:top-full mt-1.5 w-48 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 shadow-2xl p-1.5 z-50 space-y-0.5 text-xs">
                                             <p className="px-2 py-1 text-zinc-500 dark:text-zinc-400 font-semibold border-b border-zinc-200 dark:border-zinc-800">
-                                                匯出整段對話
+                                                ✨ AI 彙整歸納後匯出
                                             </p>
                                             <button
                                                 type="button"
-                                                onClick={() => handleExportConversation('doc')}
+                                                onClick={() => void handleExportConversation('doc')}
                                                 className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
                                             >
-                                                📘 Word 檔 (.doc)
+                                                📘 Word 報告 (.doc)
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => handleExportConversation('pdf')}
+                                                onClick={() => void handleExportConversation('pdf')}
                                                 className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
                                             >
-                                                📕 列印／另存 PDF
+                                                📕 A4 列印／另存 PDF
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => handleExportConversation('md')}
+                                                onClick={() => void handleExportConversation('md')}
                                                 className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
                                             >
-                                                📝 Markdown (.md)
+                                                📝 Markdown 報告 (.md)
                                             </button>
                                         </div>
                                     )}
@@ -3743,31 +3765,35 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                             <div className="relative" data-export-menu>
                                                 <button
                                                     type="button"
+                                                    disabled={isSynthesizingExport}
                                                     onClick={() => setExportMenuTarget((cur) => (cur === msg.id ? null : msg.id))}
-                                                    className="text-xs px-1.5 py-0.5 rounded text-zinc-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-300 hover:bg-purple-500/10 transition-colors"
-                                                    title="將這則內容匯出成 Word (.doc)、A4 PDF 或 Markdown"
+                                                    className="text-xs px-1.5 py-0.5 rounded text-zinc-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-300 hover:bg-purple-500/10 transition-colors disabled:opacity-50"
+                                                    title="由 AI 去蕪存菁歸納後匯出成 Word (.doc)、A4 PDF 或 Markdown"
                                                 >
-                                                    📄 匯出
+                                                    {isSynthesizingExport ? '⏳ 彙整中' : '📄 彙整匯出'}
                                                 </button>
                                                 {exportMenuTarget === msg.id && (
-                                                    <div className="absolute left-0 bottom-full mb-1 w-40 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 shadow-2xl p-1 z-50 space-y-0.5 text-xs">
+                                                    <div className="absolute left-0 bottom-full mb-1 w-44 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 shadow-2xl p-1 z-50 space-y-0.5 text-xs">
+                                                        <p className="px-2 py-1 text-zinc-500 dark:text-zinc-400 font-semibold border-b border-zinc-200 dark:border-zinc-800">
+                                                            ✨ AI 整理後匯出
+                                                        </p>
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleExportSingleMessage(msg, 'doc')}
+                                                            onClick={() => void handleExportSingleMessage(msg, 'doc')}
                                                             className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
                                                         >
                                                             📘 Word (.doc)
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleExportSingleMessage(msg, 'pdf')}
+                                                            onClick={() => void handleExportSingleMessage(msg, 'pdf')}
                                                             className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
                                                         >
                                                             📕 列印／存 PDF
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleExportSingleMessage(msg, 'md')}
+                                                            onClick={() => void handleExportSingleMessage(msg, 'md')}
                                                             className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
                                                         >
                                                             📝 Markdown (.md)

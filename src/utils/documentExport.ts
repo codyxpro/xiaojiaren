@@ -1,3 +1,5 @@
+import { extractGeminiText, runWithGeminiFallback } from './geminiRetry';
+
 export interface ExportSource {
   title: string;
   uri: string;
@@ -520,3 +522,125 @@ export const exportAsPrintablePdf = (
   triggerBlobDownload(html, 'text/html;charset=utf-8', fileName);
   return { mode: 'html-fallback', fileName };
 };
+
+export interface SynthesizeReportInput {
+  messages: Array<{
+    role: 'user' | 'ai';
+    text: string;
+    timestamp?: number;
+    sources?: ExportSource[];
+  }>;
+  rawGeminiKeys: string;
+  preferredModel?: string;
+  assistantName?: string;
+  appVersion?: string;
+  scope: 'conversation' | 'single';
+}
+
+const dedupeSources = (messages: SynthesizeReportInput['messages']): ExportSource[] => {
+  const seen = new Set<string>();
+  const result: ExportSource[] = [];
+  for (const m of messages) {
+    for (const s of m.sources || []) {
+      if (!s || !s.uri || !isSafeHttpUrl(s.uri)) continue;
+      if (seen.has(s.uri)) continue;
+      seen.add(s.uri);
+      result.push({ title: s.title || s.uri, uri: s.uri });
+      if (result.length >= 15) return result;
+    }
+  }
+  return result;
+};
+
+/**
+ * Uses Gemini to synthesize, deduplicate, and structure conversation messages (or a single
+ * AI reply) into a clean, formal Traditional Chinese report ready for Word / PDF / Markdown export.
+ */
+export async function synthesizeReportWithAi(
+  input: SynthesizeReportInput
+): Promise<ExportDocumentPayload> {
+  const meaningful = input.messages.filter((m) => m.text && m.text.trim().length > 0);
+  if (meaningful.length === 0) {
+    throw new Error('沒有可彙整的對話內容');
+  }
+
+  const transcript = meaningful
+    .slice(-40)
+    .map((m) => `${m.role === 'user' ? '【使用者】' : `【${input.assistantName || '小家人'}】`}\n${m.text.trim()}`)
+    .join('\n\n');
+
+  const scopeInstruction =
+    input.scope === 'single'
+      ? '請將以下單則回覆去蕪存菁，去除口語寒暄與無關閒聊（例如問候、離題關心語），重新彙整為一份條理分明、專業完整的繁體中文專題報告。'
+      : '請將以下多輪對話完整彙整歸納為一份條理分明、可直接交付閱讀的正式繁體中文報告。**嚴禁原封不動照貼一問一答的對話逐字稿！**';
+
+  const prompt = `${scopeInstruction}
+
+## 嚴格輸出規範：
+1. **語言**：嚴格使用【繁體中文（台灣正體字）】與台灣用語，嚴禁簡體中文。
+2. **去除雜訊**：自動過濾早安問候、口語語助詞、語音辨識錯字造成的重複句、系統連線提示，以及與主題無關的閒聊（如突然問候小孩/天氣等離題句子）。
+3. **跨輪整合**：把散落在不同回合的同主題資訊合併歸納，修正前後補充的重點，讓結構像專業顧問整理的報告。
+4. **必須包含清楚的 Markdown 結構**：
+   - 第一行必須是：\`# 明確的報告主標題\`（不要寫「對話紀錄」）
+   - \`## 一、重點摘要\`（3～5 句精煉總結核心結論）
+   - \`## 二、主題分類與詳細整理\`（依議題拆成 \`###\` 子標題，完整保留所有查到的具體數據、名稱、價格、特色、營業時間、完整地址與交通方式）
+   - 若涉及多項標的、地點、方案或產品比較（例如多檔 ETF、多間餐廳、多項選項），**務必整理成 Markdown 比較表格**
+   - \`## 三、結論與實用建議\`（具體建議、適用情境與風險／注意事項）
+   - 若對話中有明確待辦或後續追蹤，請加上 \`## 四、後續行動／待辦事項\`
+5. **忠實原則**：只依據對話中實際提及的資訊彙整，**不要憑空編造對話未出現的價格、數據或地址**；若某個資訊在對話中未提及，可標註「（對話中未詳述）」。
+
+## 原始內容：
+${transcript}
+
+請直接輸出整理好的 Markdown 報告（不要在前後加「好的，這是我為您整理的報告」之類的寒暄文字）：`;
+
+  const rawText = await runWithGeminiFallback({
+    rawKeys: input.rawGeminiKeys,
+    primaryModel: input.preferredModel || 'gemini-3.8-flash',
+    actionLabel: 'AI 彙整報告失敗',
+    task: async (ai, _key, model) => {
+      const response = await ai.models.generateContent({
+        model,
+        contents: { role: 'user', parts: [{ text: prompt }] },
+      });
+      return extractGeminiText(response, model);
+    },
+  });
+
+  const cleanedMd = rawText
+    .replace(/^```(?:markdown|md)?\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+
+  // Extract first H1 title and strip it from body so the document header doesn't duplicate it
+  const lines = cleanedMd.split('\n');
+  let title = '';
+  let bodyStartIdx = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (!t) continue;
+    const h1 = t.match(/^#\s+(.+)$/);
+    if (h1) {
+      title = h1[1].replace(/\*\*/g, '').trim();
+      bodyStartIdx = i + 1;
+    }
+    break;
+  }
+
+  const finalBody = (bodyStartIdx > 0 ? lines.slice(bodyStartIdx).join('\n') : cleanedMd).trim();
+  const finalTitle = title || deriveReportTitle(finalBody, `${input.assistantName || '小家人'}彙整報告`);
+  const sources = dedupeSources(meaningful);
+
+  return {
+    title: finalTitle,
+    assistantName: input.assistantName,
+    appVersion: input.appVersion,
+    sections: [
+      {
+        heading: undefined,
+        markdown: finalBody || cleanedMd,
+        sources,
+      },
+    ],
+  };
+}
