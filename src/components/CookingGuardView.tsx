@@ -85,7 +85,6 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
     return (
       <CookingGuardSettingsView
         onBack={() => setViewMode('main')}
-        onGoHome={onGoHome}
       />
     );
   }

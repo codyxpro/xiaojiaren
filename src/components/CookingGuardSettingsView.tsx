@@ -19,13 +19,12 @@ import VoicePickerGrid from './VoicePickerGrid';
 
 interface CookingGuardSettingsViewProps {
   onBack: () => void;
-  onGoHome: () => void;
 }
 
 // Keep hardware sensor UI hidden until ESP32 / Raspberry Pi / Arduino UNO setup is ready
 const SHOW_HARDWARE_SENSOR_UI = false;
 
-const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onBack, onGoHome }) => {
+const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onBack }) => {
   const {
     language,
     setLanguage,
@@ -173,18 +172,13 @@ const CookingGuardSettingsView: React.FC<CookingGuardSettingsViewProps> = ({ onB
       {/* Header */}
       <header className="shrink-0 px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 border-b border-zinc-200 dark:border-zinc-800 bg-surface/90 backdrop-blur-md flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content shrink-0 transition-colors"
-          >
-            ← {t.backBtn}
-          </button>
           <h1 className="text-sm sm:text-base font-bold truncate">⚙️ {t.settings.heading}</h1>
         </div>
         <button
           type="button"
-          onClick={onGoHome}
+          onClick={onBack}
+          title={t.title}
+          aria-label={`回到${t.title}首頁`}
           className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content shrink-0 transition-colors"
         >
           🏠 {t.homeBtn}
