@@ -523,45 +523,45 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         });
     }, []);
 
+    const connectLiveRef = useRef<() => Promise<void>>(async () => {});
+    const disconnectLiveRef = useRef<(skipExtract?: boolean) => void>(() => {});
+    const lastPersonaInSessionRef = useRef<string>(voiceConfig.personaId);
+    const liveReconnectTimerRef = useRef<number | null>(null);
+
     const updateVoiceConfig = (patch: Partial<XiaoJiaRenVoiceConfig>) => {
         const prev = voiceConfigRef.current;
         const next = { ...prev, ...patch };
         voiceConfigRef.current = next;
+        saveXiaoJiaRenVoiceConfig(next);
         setVoiceConfig(next);
 
         const personaChanged =
             (patch.personaId !== undefined && patch.personaId !== prev.personaId) ||
             (patch.customStyleNote !== undefined && patch.customStyleNote !== prev.customStyleNote) ||
             (patch.understandTaigiMix !== undefined && patch.understandTaigiMix !== prev.understandTaigiMix);
+        const voiceChanged = patch.voiceName !== undefined && patch.voiceName !== prev.voiceName;
+        const isLiveNow = activeRef.current || Boolean(sessionRef.current);
 
-        if (personaChanged) {
+        if ((personaChanged || voiceChanged) && isLiveNow) {
             const persona = XIAOJIAREN_PERSONAS.find((p) => p.id === next.personaId) || XIAOJIAREN_PERSONAS[0];
-            if (activeRef.current && sessionRef.current) {
-                const customNote = next.customStyleNote?.trim();
-                const taigiNote = next.understandTaigiMix
-                    ? '\n- 語音／方言理解：使用者可能會夾雜台灣國語與台語（閩南語）交談，請自然聽懂並以流暢台灣繁體中文回應。'
-                    : '';
-                void sessionRef.current.sendClientContent({
-                    turns: [{
-                        role: 'user',
-                        parts: [{
-                            text: `[系統角色立即切換] 使用者已將你的角色切換為「${persona.icon} ${persona.label}」。請立刻忘掉上一輪的角色語氣，從下一句回覆開始嚴格遵守以下專用規範：\n${persona.promptDirective}${customNote ? `\n- 使用者自訂補充要求：${customNote}` : ''}${taigiNote}`,
-                        }],
-                    }],
-                    turnComplete: false,
-                }).catch(() => {});
-                if (patch.personaId !== undefined && patch.personaId !== prev.personaId) {
-                    setMemoryNotice(`🎭 已即時切換角色為「${persona.icon} ${persona.label}」（可直接測試不同風格！）`);
-                }
-            } else if (patch.personaId !== undefined && patch.personaId !== prev.personaId) {
-                setMemoryNotice(`🎭 已切換角色為「${persona.icon} ${persona.label}」`);
+            if (liveReconnectTimerRef.current !== null) {
+                window.clearTimeout(liveReconnectTimerRef.current);
             }
-        } else if (patch.voiceName !== undefined && patch.voiceName !== prev.voiceName) {
-            if (activeRef.current && sessionRef.current) {
-                setMemoryNotice(`🎙️ 聲線已設為「${patch.voiceName}」（請掛斷重按麥克風套用新音色）`);
-            } else {
-                setMemoryNotice(`🎙️ 已切換聲線為「${patch.voiceName}」`);
-            }
+            setMemoryNotice(
+                voiceChanged
+                    ? `🎙️ 正在重新連線套用「${persona.label}」＋聲線「${next.voiceName}」...`
+                    : `🎭 正在重新連線套用角色「${persona.icon} ${persona.label}」...`
+            );
+            disconnectLiveRef.current(true);
+            liveReconnectTimerRef.current = window.setTimeout(() => {
+                liveReconnectTimerRef.current = null;
+                void connectLiveRef.current();
+            }, 320);
+        } else if (patch.personaId !== undefined && patch.personaId !== prev.personaId) {
+            const persona = XIAOJIAREN_PERSONAS.find((p) => p.id === next.personaId) || XIAOJIAREN_PERSONAS[0];
+            setMemoryNotice(`🎭 已切換角色為「${persona.icon} ${persona.label}」`);
+        } else if (voiceChanged) {
+            setMemoryNotice(`🎙️ 已切換聲線為「${next.voiceName}」`);
         }
     };
 
@@ -839,6 +839,10 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     // Cleanup on unmount
     useEffect(() => {
         return () => {
+            if (liveReconnectTimerRef.current !== null) {
+                window.clearTimeout(liveReconnectTimerRef.current);
+                liveReconnectTimerRef.current = null;
+            }
             disconnectLive(true);
         };
     }, []);
@@ -1246,10 +1250,15 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
 
             const candidates = getLiveModelCandidates(settings.geminiLiveModel);
             liveMsgCountAtConnectRef.current = messagesRef.current.filter((m) => !m.isPartial).length;
-            const recentSessionLines = messagesRef.current
-                .filter((m) => !m.isPartial && m.text.trim().length > 0)
-                .slice(-8)
-                .map((m) => `${m.role === 'user' ? '使用者' : assistantName}: ${m.text}`);
+            const activeVoiceAtConnect = voiceConfigRef.current;
+            const personaSwitched = lastPersonaInSessionRef.current !== activeVoiceAtConnect.personaId;
+            lastPersonaInSessionRef.current = activeVoiceAtConnect.personaId;
+            const recentSessionLines = personaSwitched
+                ? []
+                : messagesRef.current
+                    .filter((m) => !m.isPartial && m.text.trim().length > 0)
+                    .slice(-8)
+                    .map((m) => `${m.role === 'user' ? '使用者' : assistantName}: ${m.text}`);
 
             let autoReconnectCount = 0;
             const MAX_AUTO_RECONNECTS = 2;
@@ -1278,11 +1287,11 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 const config: any = {
                     responseModalities: [Modality.AUDIO],
                     speechConfig: {
-                        voiceConfig: { prebuiltVoiceConfig: { voiceName: selectedVoice } },
+                        voiceConfig: { prebuiltVoiceConfig: { voiceName: activeVoiceCfg.voiceName } },
                     },
                     inputAudioTranscription: {},
                     outputAudioTranscription: {},
-                    systemInstruction: buildSystemPrompt(userLocation, 'voice', memoryStore, profiles, recentSessionLines, voiceConfig, assistantName, mapsPrefsRef.current.mode),
+                    systemInstruction: buildSystemPrompt(userLocation, 'voice', memoryStore, profiles, recentSessionLines, activeVoiceCfg, assistantName, mapsPrefsRef.current.mode),
                 };
                 if (useRealtimeConfig) {
                     config.contextWindowCompression = { slidingWindow: {} };
@@ -1344,7 +1353,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 setIsWaitingManualReply(false);
                                 setHasPendingUserSpeech(false);
                                 setConnectionState(ConnectionState.CONNECTED);
-                                console.log(`[ChatLive] Connected: model=${modelName}, mode=${useRealtimeConfig ? requestedTurnMode : 'auto'}, search=${useSearchTool}, tools=${useFunctionTools}, vad=${useRealtimeConfig}`);
+                                console.log(`[ChatLive] Connected: model=${modelName}, voice=${activeVoiceCfg.voiceName}, persona=${activeVoiceCfg.personaId}, mode=${useRealtimeConfig ? requestedTurnMode : 'auto'}, search=${useSearchTool}, tools=${useFunctionTools}, vad=${useRealtimeConfig}`);
 
                                 if (activeTurnDetectModeRef.current === 'manual') {
                                     void sessionPromise
@@ -2257,6 +2266,8 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
             connectLive();
         }
     }, [connectionState, connectLive, disconnectLive]);
+    connectLiveRef.current = connectLive;
+    disconnectLiveRef.current = disconnectLive;
 
     // Send text message during live session
     const sendTextMessage = useCallback(async (text: string) => {
@@ -2378,12 +2389,16 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 return;
             }
 
-            // Fallback text generation with Google Search grounding & quota model fallback
-            const history = messages.slice(-20).map(m => ({
-                role: m.role === 'user' ? 'user' as const : 'model' as const,
-                parts: [{ text: m.text }]
-            }));
-            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfig, assistantName, mapsPrefsRef.current.mode);
+            const liveVoiceCfg = voiceConfigRef.current;
+            const personaSwitched = lastPersonaInSessionRef.current !== liveVoiceCfg.personaId;
+            lastPersonaInSessionRef.current = liveVoiceCfg.personaId;
+            const history = personaSwitched
+                ? []
+                : messages.slice(-20).map(m => ({
+                    role: m.role === 'user' ? 'user' as const : 'model' as const,
+                    parts: [{ text: m.text }]
+                }));
+            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], liveVoiceCfg, assistantName, mapsPrefsRef.current.mode);
             const primaryModel = settings.geminiAnalysisModel || 'gemini-3.8-flash';
 
             const useSearch = shouldUseGoogleSearch(text);
@@ -2584,7 +2599,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 role: m.role === 'user' ? 'user' as const : 'model' as const,
                 parts: [{ text: m.text }],
             }));
-            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfig, assistantName, mapsPrefsRef.current.mode);
+            const systemInstruction = buildSystemPrompt(userLocation, 'text', memoryStore, profiles, [], voiceConfigRef.current, assistantName, mapsPrefsRef.current.mode);
             const primaryModel = settings.geminiAnalysisModel || 'gemini-3.8-flash';
 
             const result = await analyzeEphemeralMediaWithGemini({

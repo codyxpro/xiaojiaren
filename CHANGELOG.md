@@ -2,6 +2,12 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.3.7 — 2026-12-20（根治切換角色／聲線後仍無感或未生效問題）
+- **修復 `connectLive` 舊閉包讀取 Bug（`ChatView.tsx`）**：將 `prebuiltVoiceConfig.voiceName` 與 `buildSystemPrompt` 改為直接讀取最新 `voiceConfigRef.current`（`activeVoiceCfg`），避免自動重連或快速切換後仍送出舊聲線與舊角色；文字聊天與媒體分析亦同步改讀 `voiceConfigRef.current`。
+- **通話中切換角色／聲線改為自動平滑重連**：因 Gemini Live 每條 WebSocket 握手時鎖定 `systemInstruction` 與 `voiceName`，通話中切換角色或按「一鍵套用推薦聲線」現在會先乾淨釋放舊連線並於 `320ms` 後自動重新連線，確保**新角色 Prompt 與新音色真正立即生效**。
+- **切換角色自動截斷舊語氣歷史**：切換 `personaId` 後，下一次文字送出或語音重連會自動跳過舊角色的對話紀錄，徹底避免舊語氣拖累新角色。
+- **強化推薦聲線對比度（`voices.ts`）**：`俐落秘書` 推薦聲線更新為 **`Kore`**（女聲・堅定清晰）、`沉穩顧問` 更新為 **`Charon`**（男聲・沉穩資訊），差異更加鮮明；連線 Log 同步印出 `voice=` 與 `persona=` 便於驗證。
+
 ## v1.3.6 — 2026-12-20（通話中即時切換角色同步＋推薦專屬聲線一鍵套用）
 - **修復通話中切換角色未即時套用（`ChatView.tsx`）**：於 `updateVoiceConfig`（抽離 `voiceConfigRef` 保持純淨更新）偵測角色、自訂風格備註或國台語開關異動時，立即透過 `sendClientContent` 向進行中的即時語音連線推送 `[系統角色立即切換]` 指令，無須掛斷重連即可馬上切換性格；切換聲線時亦會提醒重按麥克風套用新音色。
 - **防舊語氣拖累**：於 `buildSystemPrompt` 的角色專用區塊明確要求忽略歷史訊息中與新角色不同的舊語氣，確保文字對話中途切換角色立刻有感。
