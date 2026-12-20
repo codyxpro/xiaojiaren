@@ -168,9 +168,9 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
         </div>
       </header>
 
-      {/* Main Content — fits cleanly on 1 viewport across mobile & tablet (scroll fallback only for extreme zoom) */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-5 py-1.5 sm:py-2.5 custom-scrollbar">
-        <div className="min-h-full w-full max-w-[760px] mx-auto flex flex-col justify-center gap-2 sm:gap-2.5">
+      {/* Main Content — unified container width so banner, Step 1/2 cards, CTA, and footer align flush edge-to-edge */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-5 py-1.5 sm:py-3 custom-scrollbar">
+        <div className="min-h-full w-full max-w-[min(100%,calc(23dvh*2.54))] sm:max-w-[min(100%,calc(25dvh*2.54),520px)] md:max-w-[660px] lg:max-w-[760px] mx-auto flex flex-col justify-center gap-2 sm:gap-2.5 lg:gap-3">
           {completionMessage && !isRunning && (
             <div
               role="status"
@@ -182,8 +182,8 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
 
           {!isRunning ? (
             <>
-              {/* Height-aware proportional banner so 11 animated flames stay locked under the pot while never overflowing short screens */}
-              <div className="w-full max-w-[min(100%,calc(23dvh*2.54))] md:max-w-[min(100%,calc(33dvh*2.54),580px)] mx-auto shrink-0">
+              {/* Full-width panoramic cooking scene — flush left & right with Step 1/2 cards and CTA button */}
+              <div className="w-full shrink-0">
                 <CookingSceneBanner
                   taskId={selectedTaskId}
                   active={false}
@@ -191,10 +191,10 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                 />
               </div>
 
-              {/* Step 1 + Step 2: compact stack on mobile, side-by-side on tablet/desktop for guaranteed 1-page fit */}
-              <div className="grid grid-cols-1 md:grid-cols-[1.06fr_1fr] gap-2 sm:gap-3 items-stretch">
+              {/* Step 1 + Step 2: compact stack on mobile, flush side-by-side on tablet/desktop */}
+              <div className="grid grid-cols-1 md:grid-cols-[1.08fr_1fr] gap-2 sm:gap-2.5 lg:gap-3 items-stretch">
                 {/* Step 1: 2x2 task cards — zero label truncation */}
-                <section className="p-2.5 sm:p-3 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-1.5 sm:gap-2 shadow-sm">
+                <section className="p-2.5 sm:p-3 lg:p-3.5 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-1.5 sm:gap-2 shadow-sm">
                   <h2 className="text-xs sm:text-sm font-bold text-content">{t.step1}</h2>
                   <div className="grid grid-cols-2 gap-1.5 sm:gap-2 flex-1">
                     {taskPresets.map((p) => {
@@ -213,7 +213,7 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                         >
                           <span className="text-lg sm:text-xl shrink-0">{p.icon}</span>
                           <div className="min-w-0">
-                            <p className="text-xs sm:text-sm font-bold text-content truncate leading-tight">{label}</p>
+                            <p className="text-xs sm:text-sm font-bold text-content whitespace-nowrap leading-tight">{label}</p>
                             <p className={`text-xs mt-0.5 leading-none ${active ? 'text-amber-600 dark:text-amber-300 font-semibold' : 'text-zinc-500 dark:text-zinc-400'}`}>
                               {active ? `✓ ${p.defaultMinutes} ${t.minutesUnit}` : `${p.defaultMinutes} ${t.minutesUnit}`}
                             </p>
