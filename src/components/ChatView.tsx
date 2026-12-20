@@ -2594,8 +2594,8 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 <div className="absolute bottom-[-10%] right-[10%] w-[400px] h-[400px] bg-pink-600/10 rounded-full blur-[100px]"></div>
             </div>
 
-            {/* Header — ultra-compact on mobile to maximize chat reading space */}
-            <div className="shrink-0 px-3 sm:px-6 pt-[max(0.4rem,env(safe-area-inset-top))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] pb-1.5 sm:pb-3 border-b border-zinc-200 dark:border-zinc-800/70 z-10 bg-surface/85 backdrop-blur-md">
+            {/* Header — ultra-compact on mobile to maximize chat reading space; z-30 keeps dropdowns above chat messages */}
+            <div className="shrink-0 relative px-3 sm:px-6 pt-[max(0.4rem,env(safe-area-inset-top))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] pb-1.5 sm:pb-3 border-b border-zinc-200 dark:border-zinc-800/70 z-30 bg-surface/95 backdrop-blur-md">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-2 min-w-0 shrink-0">
                         <button
@@ -2748,7 +2748,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                         📄 <span className="hidden sm:inline">匯出對話</span><span className="sm:hidden">匯出</span>
                                     </button>
                                     {exportMenuTarget === '__all__' && (
-                                        <div className="fixed sm:absolute right-3 sm:right-0 top-auto sm:top-full mt-1.5 w-44 rounded-xl bg-surface border border-zinc-300 dark:border-zinc-700 shadow-2xl p-1.5 z-50 space-y-0.5 text-xs">
+                                        <div className="fixed sm:absolute right-3 sm:right-0 top-[5.5rem] sm:top-full mt-1.5 w-44 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 shadow-2xl p-1.5 z-50 space-y-0.5 text-xs">
                                             <p className="px-2 py-1 text-zinc-500 dark:text-zinc-400 font-semibold border-b border-zinc-200 dark:border-zinc-800">
                                                 匯出整段對話
                                             </p>
@@ -3561,7 +3561,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 ) : (
                     <>
                         {messages.map(msg => (
-                            <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in-up`}>
+                            <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} ${exportMenuTarget === msg.id ? 'relative z-20' : ''} animate-fade-in-up`}>
                                 {msg.role === 'ai' && (
                                     <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-xs shrink-0 mr-2 mt-1 shadow-md">
                                         🏠
@@ -3750,7 +3750,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                                     📄 匯出
                                                 </button>
                                                 {exportMenuTarget === msg.id && (
-                                                    <div className="absolute left-0 bottom-full mb-1 w-40 rounded-xl bg-surface border border-zinc-300 dark:border-zinc-700 shadow-xl p-1 z-30 space-y-0.5 text-xs">
+                                                    <div className="absolute left-0 bottom-full mb-1 w-40 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 shadow-2xl p-1 z-50 space-y-0.5 text-xs">
                                                         <button
                                                             type="button"
                                                             onClick={() => handleExportSingleMessage(msg, 'doc')}
