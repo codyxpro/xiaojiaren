@@ -113,11 +113,22 @@ const TIP_GROUPS: TipGroup[] = [
     ],
   },
   {
+    icon: '📄',
+    title: 'AI 智慧彙整報告（匯出 Word / PDF / MD）',
+    badge: '去除閒聊',
+    colorClass: 'border-indigo-500/35 bg-indigo-500/8',
+    tip: '聊完或查完資料後，點頂列「📄 AI彙整匯出」或單則回覆的「📄 彙整匯出」，AI 會先去除寒暄離題、跨輪歸納出重點摘要、比較表格與建議，再匯出成 Word (.doc)、A4 列印存 PDF 或 Markdown (.md)。',
+    examples: [
+      '幫我蒐集並比較板橋適合長輩散步的 5 個景點、交通與注意事項，用表格整理',
+      '幫我整理台灣高股息重點比較表，含特色與風險提醒',
+    ],
+  },
+  {
     icon: '🧠',
-    title: '長期記憶・知識庫・跨裝置搬家',
+    title: '長期記憶・即時「幫我記住」・跨裝置搬家',
     badge: '只存本機',
     colorClass: 'border-purple-500/35 bg-purple-500/8',
-    tip: '按泡泡右下角「📌 記住」或到「🧠 記憶」新增生活習慣，下次聊天自然延續。也可從「⚙️ 系統 → 知識庫」上傳 PDF/Word/Excel/CSV 並勾選掛載。匯出 .json 備份嚴格不含 API Key，安心從電腦傳到手機。',
+    tip: '對麥克風或打字直接說「幫我記住：…」，當下立刻自動分類寫入「🧠 記憶」面板！也可按「📌 記住」或從「⚙️ 系統 → 知識庫」掛載 PDF/Word/Excel/CSV。匯出 .json 備份嚴格不含 API Key。',
     examples: [
       '幫我記住：媽媽不吃香菜，每週三早上九點要回診',
       '整理一下這份健康檢查 PDF 需要注意的紅字項目',
@@ -391,7 +402,7 @@ const UserGuideModal: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
                 <p className="font-bold text-content text-sm">🌙 間隔溫馨提醒 ＆ 30% 省電暗屏</p>
                 <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  可設定每 <strong>1～60 分鐘</strong>重複溫馨提醒一次，並自訂無操作 <strong>5 / 10 / 30 / 60 秒</strong>後自動進入<strong>純黑 OLED 約 30% 亮度暗屏</strong>（仍持續顯示圓環爐火與倒數，輕點任意處立即恢復，警報響起自動亮屏）。
+                  可於<strong>小灶神首頁「🔔 間隔提醒」快捷列</strong>一鍵切換 <strong>關 / 1 / 2 / 3 / 5 / 10 分鐘</strong>（或進設定自訂 <strong>1～60 分鐘</strong>），並自訂無操作 <strong>5 / 10 / 30 / 60 秒</strong>後自動進入<strong>純黑 OLED 約 30% 亮度暗屏</strong>（仍持續顯示圓環爐火與倒數，輕點任意處立即恢復，警報響起自動亮屏）。
                 </p>
               </div>
               <div className="p-3.5 rounded-xl bg-background/80 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
@@ -504,6 +515,7 @@ const UserGuideModal: React.FC = () => {
                 <p className="font-bold text-content text-sm">1. 三種讓小家人記住你的方式</p>
                 <ul className="list-disc list-inside space-y-1 mt-1">
                   <li><strong>手動新增</strong>：打開「🧠 記憶」填入稱呼、生活備忘或分類條目（喜好禁忌、家人關係、固定提醒等）。</li>
+                  <li><strong>即時語音／文字記住</strong>：對話中直接說或輸入 <strong>「幫我記住：…」</strong>，系統會當下自動分類寫入記憶面板。</li>
                   <li><strong>一鍵釘選</strong>：在任何對話泡泡右下角點 <strong>「📌 記住」</strong> 立即存進記憶庫。</li>
                   <li><strong>自動萃取</strong>：掛斷語音或按「🔄 新對話」時，會自動整理本次對話重點與前情提要。</li>
                 </ul>

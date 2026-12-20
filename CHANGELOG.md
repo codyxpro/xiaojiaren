@@ -2,6 +2,11 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.3.5 — 2026-12-20（全面同步更新內建說明、網頁／PDF 手冊與高解析操作流程圖）
+- 更新 `UserGuideModal.tsx`：於「💡 實用小撇步」新增 **`AI 智慧彙整匯出報告（Word / PDF / MD）`** 卡片與範例指令，同步補上 **即時「幫我記住：…」** 與 **小灶神首頁「🔔 間隔提醒」快捷列** 說明。
+- 重新產出 **`public/xiaojiaren-tips-guide.html`** 與 **6 頁 A4 PDF `public/xiaojiaren-tips-guide.pdf`**（3.40 MB，全頁頁尾與 `v1.3.5` 版號驗證通過），同步反映 **6 種專用角色**、AI 彙整匯出、即時記住、小灶神首頁間隔提醒快捷列與智慧自動更新。
+- 重新產出 **`public/xiaojiaren-workflow-diagram.html`** 與 **2800×3328 px Retina PNG `public/xiaojiaren-workflow-diagram.png`**（1.20 MB），同步更新四軌流程內容至 `v1.3.5`。
+
 ## v1.3.4 — 2026-12-20（角色 Prompt 全面專用化重構＋移除重疊角色）
 - **精簡為 6 個零重疊專用角色（`src/utils/voices.ts`）**：
   - 移除高度重複的 `gentle_elder`（溫柔叮嚀）與部分重疊的 `cheerful_friend`（活力摯友），保留 **`溫暖家人 / 俐落秘書 / 沉穩顧問（原沉穩知性） / 長輩陪伴 / 幼兒保母(5歲以下) / 說故事姐姐`**。
