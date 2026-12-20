@@ -24,6 +24,10 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
     activeTask,
     targetMinutes,
     setTargetMinutes,
+    enableMidwayReminder,
+    setEnableMidwayReminder,
+    midwayMinutes,
+    setMidwayMinutes,
     autoDimDelaySeconds,
     alarmReason,
     gpsStatus,
@@ -292,6 +296,82 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                   </div>
                 </section>
               </div>
+
+              {/* Compact Interval Reminder Bar — 1-tap toggle & frequency flush with banner & cards */}
+              <section className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 shadow-sm flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 shrink-0 min-w-0">
+                  <span className="text-sm shrink-0">🔔</span>
+                  <span className="text-xs sm:text-sm font-bold text-content whitespace-nowrap">
+                    間隔提醒
+                  </span>
+                  {enableMidwayReminder && ![1, 2, 3, 5, 10].includes(midwayMinutes) && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                      每{midwayMinutes}分
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setEnableMidwayReminder(false)}
+                    className={`px-2 sm:px-2.5 py-1 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap ${
+                      !enableMidwayReminder
+                        ? 'bg-zinc-600 border-zinc-600 text-white shadow-sm'
+                        : 'bg-background border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50'
+                    }`}
+                  >
+                    關
+                  </button>
+                  {[1, 2, 3, 5, 10].map((m) => {
+                    const active = enableMidwayReminder && midwayMinutes === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setEnableMidwayReminder(true);
+                          setMidwayMinutes(m);
+                        }}
+                        className={`${m === 10 ? 'hidden sm:inline-flex' : 'inline-flex'} items-center px-2 sm:px-2.5 py-1 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-amber-500 border-amber-500 text-white shadow-sm'
+                            : 'bg-background border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50'
+                        }`}
+                      >
+                        {m}{t.minutesUnit.replace('鐘', '')}
+                      </button>
+                    );
+                  })}
+                  <div className="hidden md:flex items-center gap-1 pl-1 ml-0.5 border-l border-zinc-200 dark:border-zinc-700/80">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEnableMidwayReminder(true);
+                        setMidwayMinutes(Math.max(1, midwayMinutes - 1));
+                      }}
+                      aria-label="減少間隔提醒分鐘"
+                      className="w-7 h-7 rounded-lg bg-background hover:bg-amber-500/15 border border-amber-500/40 text-sm font-extrabold text-amber-500 dark:text-amber-300 leading-none flex items-center justify-center"
+                    >
+                      −
+                    </button>
+                    <span className="min-w-[2.25rem] text-center text-xs font-mono font-bold text-amber-600 dark:text-amber-300 tabular-nums">
+                      {enableMidwayReminder ? `${midwayMinutes}分` : '--'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEnableMidwayReminder(true);
+                        setMidwayMinutes(Math.min(60, midwayMinutes + 1));
+                      }}
+                      aria-label="增加間隔提醒分鐘"
+                      className="w-7 h-7 rounded-lg bg-background hover:bg-amber-500/15 border border-amber-500/40 text-sm font-extrabold text-amber-500 dark:text-amber-300 leading-none flex items-center justify-center"
+                    >
+                      ＋
+                    </button>
+                  </div>
+                </div>
+              </section>
 
               {sensorStatus === 'connected' && (
                 <div className="flex justify-center text-xs">
