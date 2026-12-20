@@ -171,7 +171,7 @@ const buildSystemPrompt = (
 
     const personaSection = `\n## 【目前啟用角色專用規範（最高優先權）：${selectedPersona.icon} ${selectedPersona.label}】\n${selectedPersona.promptDirective}${
         customNote ? `\n- 使用者自訂補充要求：${customNote}` : ''
-    }${taigiRule}\n`;
+    }${taigiRule}\n- 重要：若上方歷史訊息的語氣與本角色不同，代表使用者剛切換了角色，請**完全忽略先前舊回覆的語氣**，從這一則開始嚴格改用「${selectedPersona.label}」風格回應！\n`;
 
     const modeSection =
         mode === 'voice'
@@ -524,7 +524,45 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     }, []);
 
     const updateVoiceConfig = (patch: Partial<XiaoJiaRenVoiceConfig>) => {
-        setVoiceConfig((prev) => ({ ...prev, ...patch }));
+        const prev = voiceConfigRef.current;
+        const next = { ...prev, ...patch };
+        voiceConfigRef.current = next;
+        setVoiceConfig(next);
+
+        const personaChanged =
+            (patch.personaId !== undefined && patch.personaId !== prev.personaId) ||
+            (patch.customStyleNote !== undefined && patch.customStyleNote !== prev.customStyleNote) ||
+            (patch.understandTaigiMix !== undefined && patch.understandTaigiMix !== prev.understandTaigiMix);
+
+        if (personaChanged) {
+            const persona = XIAOJIAREN_PERSONAS.find((p) => p.id === next.personaId) || XIAOJIAREN_PERSONAS[0];
+            if (activeRef.current && sessionRef.current) {
+                const customNote = next.customStyleNote?.trim();
+                const taigiNote = next.understandTaigiMix
+                    ? '\n- 語音／方言理解：使用者可能會夾雜台灣國語與台語（閩南語）交談，請自然聽懂並以流暢台灣繁體中文回應。'
+                    : '';
+                void sessionRef.current.sendClientContent({
+                    turns: [{
+                        role: 'user',
+                        parts: [{
+                            text: `[系統角色立即切換] 使用者已將你的角色切換為「${persona.icon} ${persona.label}」。請立刻忘掉上一輪的角色語氣，從下一句回覆開始嚴格遵守以下專用規範：\n${persona.promptDirective}${customNote ? `\n- 使用者自訂補充要求：${customNote}` : ''}${taigiNote}`,
+                        }],
+                    }],
+                    turnComplete: false,
+                }).catch(() => {});
+                if (patch.personaId !== undefined && patch.personaId !== prev.personaId) {
+                    setMemoryNotice(`🎭 已即時切換角色為「${persona.icon} ${persona.label}」（可直接測試不同風格！）`);
+                }
+            } else if (patch.personaId !== undefined && patch.personaId !== prev.personaId) {
+                setMemoryNotice(`🎭 已切換角色為「${persona.icon} ${persona.label}」`);
+            }
+        } else if (patch.voiceName !== undefined && patch.voiceName !== prev.voiceName) {
+            if (activeRef.current && sessionRef.current) {
+                setMemoryNotice(`🎙️ 聲線已設為「${patch.voiceName}」（請掛斷重按麥克風套用新音色）`);
+            } else {
+                setMemoryNotice(`🎙️ 已切換聲線為「${patch.voiceName}」`);
+            }
+        }
     };
 
     // Location & Google Maps / Photos state
@@ -3373,6 +3411,35 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     );
                                 })}
                             </div>
+                            {/* Recommended voice pairing hint for the active role */}
+                            {(() => {
+                                const activePersona = XIAOJIAREN_PERSONAS.find((p) => p.id === voiceConfig.personaId) || XIAOJIAREN_PERSONAS[0];
+                                const recVoice = findVoiceOption(activePersona.recommendedVoice);
+                                if (!recVoice) return null;
+                                const isMatched = selectedVoice === recVoice.name;
+                                return (
+                                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-purple-500/10 border border-purple-500/30 text-xs">
+                                        <span className="text-zinc-700 dark:text-zinc-300">
+                                            🎯 <strong>{activePersona.label}</strong> 推薦聲線：
+                                            <strong className="text-purple-700 dark:text-purple-200 ml-1">{recVoice.name}</strong>
+                                            <span className="text-zinc-500 dark:text-zinc-400">（{recVoice.gender}・{recVoice.style}）</span>
+                                        </span>
+                                        {isMatched ? (
+                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold shrink-0">
+                                                ✓ 已套用
+                                            </span>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => updateVoiceConfig({ voiceName: recVoice.name })}
+                                                className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold shrink-0 transition-colors"
+                                            >
+                                                一鍵套用推薦聲線
+                                            </button>
+                                        )}
+                                    </div>
+                                );
+                            })()}
                             <div className="space-y-1.5 pb-2 border-b border-zinc-200/80 dark:border-zinc-800">
                                 <label htmlFor="assistant-nickname-panel" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block">
                                     🏷️ 自訂小家人的暱稱（AI 名字）
