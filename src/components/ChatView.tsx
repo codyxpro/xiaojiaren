@@ -656,6 +656,38 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const liveMsgCountAtConnectRef = useRef(0);
     const messagesRef = useRef<ChatMessage[]>(messages);
     const assistantName = settings.appName?.trim() || '小家人';
+    const assistantNameRef = useRef(assistantName);
+    assistantNameRef.current = assistantName;
+    const [nicknameDraft, setNicknameDraft] = useState(settings.appName || '小家人');
+    const isComposingNicknameRef = useRef(false);
+
+    useEffect(() => {
+        if (!isComposingNicknameRef.current) {
+            setNicknameDraft(settings.appName || '小家人');
+        }
+    }, [settings.appName]);
+
+    const commitAssistantNickname = useCallback(() => {
+        const nextName = nicknameDraft.trim() || '小家人';
+        const prevName = assistantNameRef.current;
+        setNicknameDraft(nextName);
+        if (nextName === prevName) return;
+        assistantNameRef.current = nextName;
+        updateSettings({ appName: nextName });
+        if (activeRef.current || Boolean(sessionRef.current)) {
+            if (liveReconnectTimerRef.current !== null) {
+                window.clearTimeout(liveReconnectTimerRef.current);
+            }
+            setMemoryNotice(`🏷️ 已將暱稱改為「${nextName}」，正在重新連線套用...`);
+            disconnectLiveRef.current(true);
+            liveReconnectTimerRef.current = window.setTimeout(() => {
+                liveReconnectTimerRef.current = null;
+                void connectLiveRef.current();
+            }, 320);
+        } else {
+            setMemoryNotice(`🏷️ 已將暱稱改為「${nextName}」！`);
+        }
+    }, [nicknameDraft, updateSettings]);
 
     useEffect(() => {
         messagesRef.current = messages;
@@ -1284,6 +1316,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 const requestedTurnMode = activeVoiceCfg.turnDetectMode === 'manual' ? 'manual' : 'auto';
 
                 const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
+                const currentAssistantName = assistantNameRef.current;
                 const config: any = {
                     responseModalities: [Modality.AUDIO],
                     speechConfig: {
@@ -1291,7 +1324,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     },
                     inputAudioTranscription: {},
                     outputAudioTranscription: {},
-                    systemInstruction: buildSystemPrompt(userLocation, 'voice', memoryStore, profiles, recentSessionLines, activeVoiceCfg, assistantName, mapsPrefsRef.current.mode),
+                    systemInstruction: buildSystemPrompt(userLocation, 'voice', memoryStore, profiles, recentSessionLines, activeVoiceCfg, currentAssistantName, mapsPrefsRef.current.mode),
                 };
                 if (useRealtimeConfig) {
                     config.contextWindowCompression = { slidingWindow: {} };
@@ -3459,21 +3492,41 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 <label htmlFor="assistant-nickname-panel" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block">
                                     🏷️ 自訂小家人的暱稱（AI 名字）
                                 </label>
-                                <input
-                                    id="assistant-nickname-panel"
-                                    type="text"
-                                    value={settings.appName}
-                                    onChange={(e) => updateSettings({ appName: e.target.value })}
-                                    onBlur={() => {
-                                        if (!settings.appName.trim()) {
-                                            updateSettings({ appName: '小家人' });
-                                        }
-                                    }}
-                                    placeholder="例：小寶、阿福、小管家（預設：小家人）"
-                                    className="w-full bg-surface dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-content placeholder:text-zinc-500 focus:outline-none focus:border-purple-500"
-                                />
+                                <div className="flex items-center gap-1.5">
+                                    <input
+                                        id="assistant-nickname-panel"
+                                        type="text"
+                                        value={nicknameDraft}
+                                        onChange={(e) => setNicknameDraft(e.target.value)}
+                                        onCompositionStart={() => { isComposingNicknameRef.current = true; }}
+                                        onCompositionEnd={(e) => {
+                                            isComposingNicknameRef.current = false;
+                                            setNicknameDraft(e.currentTarget.value);
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && !isComposingNicknameRef.current) {
+                                                e.preventDefault();
+                                                commitAssistantNickname();
+                                            }
+                                        }}
+                                        onBlur={() => {
+                                            if (!isComposingNicknameRef.current) {
+                                                commitAssistantNickname();
+                                            }
+                                        }}
+                                        placeholder="例：小寶、阿福、小管家（預設：小家人）"
+                                        className="flex-1 min-w-0 bg-surface dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-content placeholder:text-zinc-500 focus:outline-none focus:border-purple-500"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={commitAssistantNickname}
+                                        className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shrink-0 transition-colors"
+                                    >
+                                        儲存
+                                    </button>
+                                </div>
                                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                    套用於標題、對話稱呼與語音 AI 自我介紹（語音通話中需重新連線後生效）。
+                                    輸入後按「儲存」或 Enter 立即套用於標題、對話稱呼與 AI 自我介紹（通話中將自動重連套用）。
                                 </p>
                             </div>
 

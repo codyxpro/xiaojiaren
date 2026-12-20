@@ -2,6 +2,10 @@
 
 > 本檔案僅保留於專案本機與 Git 版控紀錄，不於 APP 介面中顯示。
 
+## v1.3.8 — 2026-12-20（修正小家人暱稱輸入法組字干擾並支援通話中自動重連套用）
+- **IME 安全草稿與「儲存」按鈕（`ChatView.tsx`、`SettingsDrawer.tsx`）**：將兩個暱稱輸入框皆改為本機草稿狀態＋`onCompositionStart / onCompositionEnd` 組字保護＋**「儲存」**按鈕（按 Enter 或失焦亦可確認），避免注音／手寫／拼音輸入期間觸發全域 `AppContext` 重繪而導致無法刪除或修改失敗。
+- **通話中改名即時重連生效（`ChatView.tsx`）**：新增 `assistantNameRef` 供 `connectLive` 讀取最新暱稱，通話中修改暱稱儲存後自動平滑重連套用新自我介紹並跳出確認提示。
+
 ## v1.3.7 — 2026-12-20（根治切換角色／聲線後仍無感或未生效問題）
 - **修復 `connectLive` 舊閉包讀取 Bug（`ChatView.tsx`）**：將 `prebuiltVoiceConfig.voiceName` 與 `buildSystemPrompt` 改為直接讀取最新 `voiceConfigRef.current`（`activeVoiceCfg`），避免自動重連或快速切換後仍送出舊聲線與舊角色；文字聊天與媒體分析亦同步改讀 `voiceConfigRef.current`。
 - **通話中切換角色／聲線改為自動平滑重連**：因 Gemini Live 每條 WebSocket 握手時鎖定 `systemInstruction` 與 `voiceName`，通話中切換角色或按「一鍵套用推薦聲線」現在會先乾淨釋放舊連線並於 `320ms` 後自動重新連線，確保**新角色 Prompt 與新音色真正立即生效**。

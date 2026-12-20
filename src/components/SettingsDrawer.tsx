@@ -131,6 +131,25 @@ const SettingsDrawer: React.FC = () => {
   const [includeHistoryInBackup, setIncludeHistoryInBackup] = useState(true);
   const [backupStatus, setBackupStatus] = useState<{ success: boolean; message: string } | null>(null);
 
+  // IME-safe assistant nickname editing
+  const [nameDraft, setNameDraft] = useState(settings.appName || '小家人');
+  const isComposingNameRef = useRef(false);
+
+  useEffect(() => {
+    if (!isComposingNameRef.current) {
+      setNameDraft(settings.appName || '小家人');
+    }
+  }, [settings.appName]);
+
+  const commitNameDraft = () => {
+    const nextName = nameDraft.trim() || '小家人';
+    setNameDraft(nextName);
+    if (nextName !== settings.appName) {
+      updateSettings({ appName: nextName });
+      setBackupStatus({ success: true, message: `🏷️ 已將暱稱改為「${nextName}」（語音通話中請重新連線生效）` });
+    }
+  };
+
   useEffect(() => {
     if (!isSettingsOpen || settingsTab !== 'settings') return;
     const getDevices = async () => {
@@ -544,18 +563,36 @@ const SettingsDrawer: React.FC = () => {
 
                 <div className="space-y-1">
                   <span className="text-xs text-zinc-600 dark:text-zinc-400 block">小家人暱稱／應用程式名稱（AI 會以此自稱）</span>
-                  <input
-                    type="text"
-                    value={settings.appName}
-                    onChange={(e) => updateSettings({ appName: e.target.value })}
-                    onBlur={() => {
-                      if (!settings.appName.trim()) {
-                        updateSettings({ appName: '小家人' });
-                      }
-                    }}
-                    placeholder="預設：小家人（例：小寶、阿福、小管家）"
-                    className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-content focus:border-primary outline-none"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={nameDraft}
+                      onChange={(e) => setNameDraft(e.target.value)}
+                      onCompositionStart={() => { isComposingNameRef.current = true; }}
+                      onCompositionEnd={(e) => {
+                        isComposingNameRef.current = false;
+                        setNameDraft(e.currentTarget.value);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !isComposingNameRef.current) {
+                          e.preventDefault();
+                          commitNameDraft();
+                        }
+                      }}
+                      onBlur={() => {
+                        if (!isComposingNameRef.current) commitNameDraft();
+                      }}
+                      placeholder="預設：小家人（例：小寶、阿福、小管家）"
+                      className="flex-1 min-w-0 bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-content focus:border-primary outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={commitNameDraft}
+                      className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 shrink-0 transition-colors"
+                    >
+                      儲存
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
