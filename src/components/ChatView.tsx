@@ -34,6 +34,13 @@ import {
     revokeMediaPreviews,
 } from '../utils/ephemeralMedia';
 import {
+    deriveReportTitle,
+    exportAsMarkdown,
+    exportAsPrintablePdf,
+    exportAsWordDoc,
+    type ExportDocumentPayload,
+} from '../utils/documentExport';
+import {
     MEMORY_CATEGORIES,
     MemoryCategory,
     FamilyMemoryStore,
@@ -605,6 +612,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const [isWaitingManualReply, setIsWaitingManualReply] = useState(false);
     const [hasPendingUserSpeech, setHasPendingUserSpeech] = useState(false);
     const [liveStatusHint, setLiveStatusHint] = useState<string | null>(null);
+    const [exportMenuTarget, setExportMenuTarget] = useState<string | null>(null);
 
     // Transcription accumulation (raw kept separate so OpenCC only runs full-phrase once on turn end)
     const rawInputRef = useRef('');
@@ -647,6 +655,91 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         setUserLocation(loadUserLocation());
         setMessages(loadFamilyChatHistory());
     }, [syncRevision]);
+
+    // Close inline export menu on Escape or outside pointer click
+    useEffect(() => {
+        if (!exportMenuTarget) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setExportMenuTarget(null);
+        };
+        const onPointer = (e: PointerEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (!target?.closest('[data-export-menu]')) {
+                setExportMenuTarget(null);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        document.addEventListener('pointerdown', onPointer);
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            document.removeEventListener('pointerdown', onPointer);
+        };
+    }, [exportMenuTarget]);
+
+    const runExportPayload = useCallback((payload: ExportDocumentPayload, format: 'doc' | 'pdf' | 'md') => {
+        setExportMenuTarget(null);
+        if (format === 'doc') {
+            const fileName = exportAsWordDoc(payload);
+            setMemoryNotice(`📘 已匯出 Word 檔「${fileName}」（可用 Word／Google Docs 開啟）`);
+        } else if (format === 'md') {
+            const fileName = exportAsMarkdown(payload);
+            setMemoryNotice(`📝 已匯出 Markdown 檔「${fileName}」`);
+        } else {
+            const res = exportAsPrintablePdf(payload);
+            setMemoryNotice(
+                res.mode === 'print'
+                    ? '📕 已開啟 A4 列印預覽，選擇「另存為 PDF」即可儲存！'
+                    : `📕 瀏覽器擋下彈出視窗，已改為下載「${res.fileName}」，開啟後按列印即可存 PDF。`
+            );
+        }
+    }, []);
+
+    const handleExportSingleMessage = useCallback((msg: ChatMessage, format: 'doc' | 'pdf' | 'md') => {
+        const title = deriveReportTitle(msg.text, `${assistantName}整理重點`);
+        runExportPayload(
+            {
+                title,
+                assistantName,
+                appVersion: APP_VERSION,
+                sections: [
+                    {
+                        role: 'ai',
+                        timestamp: msg.timestamp,
+                        markdown: msg.text,
+                        sources: msg.sources,
+                    },
+                ],
+            },
+            format
+        );
+    }, [assistantName, runExportPayload]);
+
+    const handleExportConversation = useCallback((format: 'doc' | 'pdf' | 'md') => {
+        const finalized = messages.filter((m) => !m.isPartial && m.text.trim().length > 0);
+        if (finalized.length === 0) {
+            setMemoryNotice('💬 目前還沒有可匯出的對話內容喔。');
+            setExportMenuTarget(null);
+            return;
+        }
+        const firstUserMsg = finalized.find((m) => m.role === 'user');
+        const title = firstUserMsg
+            ? deriveReportTitle(firstUserMsg.text, `${assistantName}對話彙整`)
+            : `${assistantName}對話彙整`;
+        runExportPayload(
+            {
+                title,
+                assistantName,
+                appVersion: APP_VERSION,
+                sections: finalized.map((m) => ({
+                    role: m.role,
+                    timestamp: m.timestamp,
+                    markdown: m.text,
+                    sources: m.sources,
+                })),
+            },
+            format
+        );
+    }, [assistantName, messages, runExportPayload]);
 
     // Auto-clear memory notification toast
     useEffect(() => {
@@ -2642,24 +2735,64 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                             <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                             <span className="hidden sm:inline">{!settings.apiKeys.gemini.trim() ? '設定 Key' : '系統'}</span>
                         </button>
-                        {/* New Chat */}
+                        {/* Export Conversation & New Chat */}
                         {messages.length > 0 && (
-                            <button
-                                onClick={async () => {
-                                    const snapshot = [...messages];
-                                    disconnectLive(true);
-                                    if (memoryStore.autoExtractEnabled && snapshot.filter((m) => !m.isPartial).length >= 2) {
-                                        void runMemoryExtraction(snapshot, false);
-                                    }
-                                    setMessages([]);
-                                    saveFamilyChatHistory([]);
-                                    setShowSuggestions(true);
-                                }}
-                                className="px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content shrink-0 whitespace-nowrap transition-colors"
-                                title="清空目前對話畫面（已啟用自動記憶時會保留重點與前情摘要）"
-                            >
-                                🔄 <span className="hidden sm:inline">新對話</span><span className="sm:hidden">新</span>
-                            </button>
+                            <>
+                                <div className="relative shrink-0" data-export-menu>
+                                    <button
+                                        type="button"
+                                        onClick={() => setExportMenuTarget((cur) => (cur === '__all__' ? null : '__all__'))}
+                                        className="px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content shrink-0 whitespace-nowrap transition-colors"
+                                        title="將整段對話彙整匯出為 Word (.doc)、A4 PDF 或 Markdown"
+                                    >
+                                        📄 <span className="hidden sm:inline">匯出對話</span><span className="sm:hidden">匯出</span>
+                                    </button>
+                                    {exportMenuTarget === '__all__' && (
+                                        <div className="fixed sm:absolute right-3 sm:right-0 top-auto sm:top-full mt-1.5 w-44 rounded-xl bg-surface border border-zinc-300 dark:border-zinc-700 shadow-2xl p-1.5 z-50 space-y-0.5 text-xs">
+                                            <p className="px-2 py-1 text-zinc-500 dark:text-zinc-400 font-semibold border-b border-zinc-200 dark:border-zinc-800">
+                                                匯出整段對話
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleExportConversation('doc')}
+                                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
+                                            >
+                                                📘 Word 檔 (.doc)
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleExportConversation('pdf')}
+                                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
+                                            >
+                                                📕 列印／另存 PDF
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleExportConversation('md')}
+                                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
+                                            >
+                                                📝 Markdown (.md)
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                                <button
+                                    onClick={async () => {
+                                        const snapshot = [...messages];
+                                        disconnectLive(true);
+                                        if (memoryStore.autoExtractEnabled && snapshot.filter((m) => !m.isPartial).length >= 2) {
+                                            void runMemoryExtraction(snapshot, false);
+                                        }
+                                        setMessages([]);
+                                        saveFamilyChatHistory([]);
+                                        setShowSuggestions(true);
+                                    }}
+                                    className="px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content shrink-0 whitespace-nowrap transition-colors"
+                                    title="清空目前對話畫面（已啟用自動記憶時會保留重點與前情摘要）"
+                                >
+                                    🔄 <span className="hidden sm:inline">新對話</span><span className="sm:hidden">新</span>
+                                </button>
+                            </>
                         )}
                     </div>
                 </div>
@@ -3605,6 +3738,43 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                             >
                                                 {pinnedIds[msg.id] ? '📌 已記住' : '📌 記住'}
                                             </button>
+                                        )}
+                                        {msg.role === 'ai' && !msg.isPartial && msg.text.trim() && (
+                                            <div className="relative" data-export-menu>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setExportMenuTarget((cur) => (cur === msg.id ? null : msg.id))}
+                                                    className="text-xs px-1.5 py-0.5 rounded text-zinc-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-300 hover:bg-purple-500/10 transition-colors"
+                                                    title="將這則內容匯出成 Word (.doc)、A4 PDF 或 Markdown"
+                                                >
+                                                    📄 匯出
+                                                </button>
+                                                {exportMenuTarget === msg.id && (
+                                                    <div className="absolute left-0 bottom-full mb-1 w-40 rounded-xl bg-surface border border-zinc-300 dark:border-zinc-700 shadow-xl p-1 z-30 space-y-0.5 text-xs">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleExportSingleMessage(msg, 'doc')}
+                                                            className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
+                                                        >
+                                                            📘 Word (.doc)
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleExportSingleMessage(msg, 'pdf')}
+                                                            className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
+                                                        >
+                                                            📕 列印／存 PDF
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleExportSingleMessage(msg, 'md')}
+                                                            className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-purple-500/15 text-content font-medium transition-colors"
+                                                        >
+                                                            📝 Markdown (.md)
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
                                         )}
                                         {msg.role === 'ai' && !msg.isPartial && mapsPrefs.enableWikimediaRef && msg.text.trim() && (
                                             <button
