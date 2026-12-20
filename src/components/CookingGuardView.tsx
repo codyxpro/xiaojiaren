@@ -141,13 +141,13 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
       <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-background text-content">
 
       {/* Top Header */}
-      <header className="shrink-0 px-3.5 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:pb-3 border-b border-zinc-200 dark:border-zinc-800 bg-surface/90 backdrop-blur-md flex items-center justify-between gap-2">
+      <header className="shrink-0 px-3 sm:px-5 pt-[max(0.4rem,env(safe-area-inset-top))] sm:pt-2 pb-1.5 sm:pb-2 border-b border-zinc-200 dark:border-zinc-800 bg-surface/90 backdrop-blur-md flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-amber-500 to-red-500 flex items-center justify-center text-white text-lg sm:text-xl shadow-lg shrink-0 ${isRunning ? 'animate-pulse' : ''}`}>
+          <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-amber-500 to-red-500 flex items-center justify-center text-white text-base sm:text-lg shadow-lg shrink-0 ${isRunning ? 'animate-pulse' : ''}`}>
             🔥
           </div>
           <div className="min-w-0">
-            <h1 className="text-base font-bold text-content truncate leading-tight">{t.title}</h1>
+            <h1 className="text-sm sm:text-base font-bold text-content truncate leading-tight">{t.title}</h1>
             <p className="hidden sm:block text-xs text-zinc-500 dark:text-zinc-400 truncate">{t.subtitle}</p>
           </div>
         </div>
@@ -155,27 +155,27 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
           <button
             type="button"
             onClick={() => setViewMode('settings')}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-800 dark:text-amber-200 transition-colors"
+            className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-800 dark:text-amber-200 transition-colors"
           >
             ⚙️ {t.settingsBtn}
           </button>
           <button
             type="button"
             onClick={onGoHome}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
+            className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-semibold bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content transition-colors"
           >
             🏠 {t.homeBtn}
           </button>
         </div>
       </header>
 
-      {/* Main Content — calm, airy single-column flow modeled after clean reference card layout */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-2 sm:py-3.5 custom-scrollbar">
-        <div className="min-h-full w-full max-w-[640px] mx-auto flex flex-col justify-center space-y-2.5 sm:space-y-3">
+      {/* Main Content — fits cleanly on 1 viewport across mobile & tablet (scroll fallback only for extreme zoom) */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-5 py-1.5 sm:py-2.5 custom-scrollbar">
+        <div className="min-h-full w-full max-w-[760px] mx-auto flex flex-col justify-center gap-2 sm:gap-2.5">
           {completionMessage && !isRunning && (
             <div
               role="status"
-              className="p-2.5 sm:p-3 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/45 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-bold text-center animate-fade-in-up"
+              className="p-2 sm:p-2.5 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/45 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-bold text-center animate-fade-in-up"
             >
               {completionMessage}
             </div>
@@ -183,111 +183,116 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
 
           {!isRunning ? (
             <>
-              {/* Full-width aligned panoramic Taiwanese cooking scene with live animated gas flame */}
-              <CookingSceneBanner
-                taskId={selectedTaskId}
-                active={false}
-                altLabel={`${activeTask.label} — ${t.title}`}
-              />
+              {/* Height-aware proportional banner so 11 animated flames stay locked under the pot while never overflowing short screens */}
+              <div className="w-full max-w-[min(100%,calc(23dvh*2.54))] md:max-w-[min(100%,calc(33dvh*2.54),580px)] mx-auto shrink-0">
+                <CookingSceneBanner
+                  taskId={selectedTaskId}
+                  active={false}
+                  altLabel={`${activeTask.label} — ${t.title}`}
+                />
+              </div>
 
-              {/* Step 1: Wide, roomy 2x2 task cards — zero label truncation */}
-              <section className="p-3 sm:p-3.5 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-2 shadow-sm">
-                <h2 className="text-sm font-bold text-content">{t.step1}</h2>
-                <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-                  {taskPresets.map((p) => {
-                    const active = selectedTaskId === p.id;
-                    const label = p.customLabel ? p.label : t.presets[p.id];
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => setSelectedTaskId(p.id)}
-                        className={`px-3 py-2.5 sm:px-3.5 sm:py-3 rounded-xl border-2 text-left transition-all flex items-center gap-2.5 ${
-                          active
-                            ? 'bg-amber-500/15 border-amber-500 shadow-sm'
-                            : 'bg-background border-zinc-200 dark:border-zinc-800 hover:border-amber-500/45'
-                        }`}
-                      >
-                        <span className="text-xl sm:text-2xl shrink-0">{p.icon}</span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-content truncate leading-tight">{label}</p>
-                          <p className={`text-xs mt-0.5 ${active ? 'text-amber-600 dark:text-amber-300 font-semibold' : 'text-zinc-500 dark:text-zinc-400'}`}>
-                            {active ? `✓ ${p.defaultMinutes} ${t.minutesUnit}` : `${p.defaultMinutes} ${t.minutesUnit}`}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Step 2: Sleek horizontal time adjuster with sound preview + 4 symmetric quick chips */}
-              <section className="p-3 sm:p-3.5 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-content">{t.step2}</h2>
-                  <button
-                    type="button"
-                    disabled={isTestingVoice}
-                    onClick={() => void handlePreviewVoice()}
-                    className="px-2.5 py-1 rounded-full bg-background hover:bg-amber-500/15 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-wait"
-                    title={t.settings.previewVoiceBtn}
-                  >
-                    {isTestingVoice ? '⏳ 播放中...' : `🔊 ${t.settings.previewVoiceBtn}`}
-                  </button>
-                </div>
-                {previewNotice && (
-                  <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400 text-right -mt-1">
-                    {previewNotice}
-                  </p>
-                )}
-
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setTargetMinutes(targetMinutes - 1)}
-                    className="w-16 sm:w-20 h-11 rounded-xl bg-background hover:bg-amber-500/15 border border-amber-500/40 hover:border-amber-400 text-2xl font-extrabold text-amber-500 dark:text-amber-300 leading-none transition-colors shrink-0 flex items-center justify-center"
-                    aria-label="-1"
-                  >
-                    −
-                  </button>
-                  <div className="flex items-baseline justify-center gap-1.5 min-w-0">
-                    <span className="text-3xl sm:text-4xl font-mono font-extrabold text-amber-600 dark:text-amber-400 tabular-nums leading-none">
-                      {targetMinutes}
-                    </span>
-                    <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                      {t.minutesUnit}
-                    </span>
+              {/* Step 1 + Step 2: compact stack on mobile, side-by-side on tablet/desktop for guaranteed 1-page fit */}
+              <div className="grid grid-cols-1 md:grid-cols-[1.06fr_1fr] gap-2 sm:gap-3 items-stretch">
+                {/* Step 1: 2x2 task cards — zero label truncation */}
+                <section className="p-2.5 sm:p-3 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-1.5 sm:gap-2 shadow-sm">
+                  <h2 className="text-xs sm:text-sm font-bold text-content">{t.step1}</h2>
+                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2 flex-1">
+                    {taskPresets.map((p) => {
+                      const active = selectedTaskId === p.id;
+                      const label = p.customLabel ? p.label : t.presets[p.id];
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setSelectedTaskId(p.id)}
+                          className={`px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl border-2 text-left transition-all flex items-center gap-2 ${
+                            active
+                              ? 'bg-amber-500/15 border-amber-500 shadow-sm'
+                              : 'bg-background border-zinc-200 dark:border-zinc-800 hover:border-amber-500/45'
+                          }`}
+                        >
+                          <span className="text-lg sm:text-xl shrink-0">{p.icon}</span>
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-bold text-content truncate leading-tight">{label}</p>
+                            <p className={`text-xs mt-0.5 leading-none ${active ? 'text-amber-600 dark:text-amber-300 font-semibold' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                              {active ? `✓ ${p.defaultMinutes} ${t.minutesUnit}` : `${p.defaultMinutes} ${t.minutesUnit}`}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setTargetMinutes(targetMinutes + 1)}
-                    className="w-16 sm:w-20 h-11 rounded-xl bg-background hover:bg-amber-500/15 border border-amber-500/40 hover:border-amber-400 text-2xl font-extrabold text-amber-500 dark:text-amber-300 leading-none transition-colors shrink-0 flex items-center justify-center"
-                    aria-label="+1"
-                  >
-                    ＋
-                  </button>
-                </div>
+                </section>
 
-                <div className="grid grid-cols-4 gap-2">
-                  {[5, 10, 15, 30].map((m) => {
-                    const active = targetMinutes === m;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setTargetMinutes(m)}
-                        className={`py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors text-center ${
-                          active
-                            ? 'bg-amber-500 border-amber-500 text-white shadow-sm'
-                            : 'bg-background border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50'
-                        }`}
-                      >
-                        {m} {t.minutesUnit}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+                {/* Step 2: Compact horizontal time adjuster with sound preview + 4 symmetric quick chips */}
+                <section className="p-2.5 sm:p-3 rounded-2xl bg-surface border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-1.5 sm:gap-2 shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-xs sm:text-sm font-bold text-content">{t.step2}</h2>
+                    <button
+                      type="button"
+                      disabled={isTestingVoice}
+                      onClick={() => void handlePreviewVoice()}
+                      className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-background hover:bg-amber-500/15 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-wait"
+                      title={t.settings.previewVoiceBtn}
+                    >
+                      {isTestingVoice ? '⏳ 播放中...' : `🔊 ${t.settings.previewVoiceBtn}`}
+                    </button>
+                  </div>
+                  {previewNotice && (
+                    <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400 text-right -mt-1">
+                      {previewNotice}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTargetMinutes(targetMinutes - 1)}
+                      className="w-14 sm:w-16 h-10 sm:h-11 rounded-xl bg-background hover:bg-amber-500/15 border border-amber-500/40 hover:border-amber-400 text-2xl font-extrabold text-amber-500 dark:text-amber-300 leading-none transition-colors shrink-0 flex items-center justify-center"
+                      aria-label="-1"
+                    >
+                      −
+                    </button>
+                    <div className="flex items-baseline justify-center gap-1 min-w-0">
+                      <span className="text-3xl sm:text-4xl font-mono font-extrabold text-amber-600 dark:text-amber-400 tabular-nums leading-none">
+                        {targetMinutes}
+                      </span>
+                      <span className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                        {t.minutesUnit}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTargetMinutes(targetMinutes + 1)}
+                      className="w-14 sm:w-16 h-10 sm:h-11 rounded-xl bg-background hover:bg-amber-500/15 border border-amber-500/40 hover:border-amber-400 text-2xl font-extrabold text-amber-500 dark:text-amber-300 leading-none transition-colors shrink-0 flex items-center justify-center"
+                      aria-label="+1"
+                    >
+                      ＋
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[5, 10, 15, 30].map((m) => {
+                      const active = targetMinutes === m;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setTargetMinutes(m)}
+                          className={`py-1 sm:py-1.5 rounded-xl text-xs font-semibold border transition-colors text-center ${
+                            active
+                              ? 'bg-amber-500 border-amber-500 text-white shadow-sm'
+                              : 'bg-background border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-amber-500/50'
+                          }`}
+                        >
+                          {m} {t.minutesUnit}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
 
               {sensorStatus === 'connected' && (
                 <div className="flex justify-center text-xs">
@@ -297,12 +302,12 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
                 </div>
               )}
 
-              {/* Desktop inline CTA + compact meta row + safety disclaimer */}
-              <div className="hidden md:block space-y-2 pt-0.5">
+              {/* Desktop & Tablet inline CTA + compact meta row + safety disclaimer */}
+              <div className="hidden md:block space-y-1.5 pt-0.5">
                 <button
                   type="button"
                   onClick={() => handleStartGuard()}
-                  className="w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-white text-base sm:text-lg font-extrabold shadow-lg shadow-orange-500/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                  className="w-full min-h-[48px] rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-white text-base sm:text-lg font-extrabold shadow-lg shadow-orange-500/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
                 >
                   <span>🔥</span>
                   <span>{t.startBtn}</span>
@@ -440,14 +445,14 @@ const CookingGuardView: React.FC<CookingGuardViewProps> = ({ onGoHome }) => {
         </div>
       </div>
 
-      {/* Pinned Bottom Action Bar on Mobile ONLY (always visible with zero scrolling) */}
-      <footer className="md:hidden shrink-0 px-3.5 sm:px-6 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-surface/92 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800/80">
-        <div className="max-w-[640px] mx-auto space-y-1.5">
+      {/* Pinned Bottom Action Bar on Mobile ONLY (compact for zero-scroll single-page fit) */}
+      <footer className="md:hidden shrink-0 px-3 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] bg-surface/92 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800/80">
+        <div className="max-w-[640px] mx-auto space-y-1">
           {!isRunning ? (
             <button
               type="button"
               onClick={() => handleStartGuard()}
-              className="w-full min-h-[50px] rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-white text-base font-extrabold shadow-lg shadow-orange-500/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+              className="w-full min-h-[46px] rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-white text-base font-extrabold shadow-lg shadow-orange-500/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
             >
               <span>🔥</span>
               <span>{t.startBtn}</span>
