@@ -200,6 +200,7 @@ ${nowStr}
 4. 適時使用 emoji 讓對話更活潑，但不要過多
 5. 如果不知道答案，誠實說不確定，不要編造
 6. 主動善用下方【長期記憶與背景知識】中的個人資料、偏好與前情提要，像真正記得你生活點滴的家人一樣自然延續話題
+7. 若使用者明確說「幫我記住…」「請記住…」「記下來…」，請主動呼叫 \`save_memory\` 工具立即寫入長期記憶面板，並簡短親切確認一次（**不要重複複述兩遍**）
 
 ## 【重要】關於查詢即時與在地資訊：
 - 一般日常聊天、安慰陪伴、講故事或個人記憶對話**不需要呼叫搜尋工具**，請直接即時回答，反應速度優先。
@@ -386,6 +387,48 @@ const collapseExactDuplicatedReply = (text: string): string => {
     return t;
 };
 
+const SAVE_MEMORY_TOOL = {
+    name: 'save_memory',
+    description: '當使用者明確說「幫我記住…」「請記住…」「記下來…」時，立即將該筆長期事實寫入小家人的記憶庫面板。呼叫後只需簡短親切確認一次，切勿重複講兩遍。',
+    parameters: {
+        type: Type.OBJECT,
+        properties: {
+            content: {
+                type: Type.STRING,
+                description: '簡短明確的繁體中文長期記憶內容（例：媽媽不吃香菜，每週三早上九點要回診）',
+            },
+            category: {
+                type: Type.STRING,
+                description: '分類：profile（基本資料）、preference（喜好禁忌）、family（家人關係）、work（工作事務）、reminder（固定提醒）、fact（其他筆記）',
+            },
+        },
+        required: ['content'],
+    },
+};
+
+const VALID_MEMORY_CATEGORIES = new Set<MemoryCategory>(MEMORY_CATEGORIES.map((c) => c.id));
+
+const inferMemoryCategory = (text: string): MemoryCategory => {
+    if (/(?:不吃|喜歡|討厭|過敏|忌口|偏愛|不喝|愛吃|愛喝)/.test(text)) return 'preference';
+    if (/(?:回診|吃藥|提醒|每週|每周|每天|星期|禮拜|早上|晚上|中午|預約|\d+點)/.test(text)) return 'reminder';
+    if (/(?:媽媽|爸爸|阿公|阿嬤|老公|老婆|太太|先生|兒子|女兒|孫子|孫女|姊|姐|妹|兄|弟|家人)/.test(text)) return 'family';
+    if (/(?:上班|公司|部門|主管|會議|開會|客戶|工作|加班)/.test(text)) return 'work';
+    if (/(?:我叫|稱呼|名字|生日|歲|血型|住在)/.test(text)) return 'profile';
+    return 'fact';
+};
+
+const parseExplicitRememberCommand = (rawText: string): { content: string; category: MemoryCategory } | null => {
+    const clean = rawText.trim();
+    if (!clean || clean.length < 4) return null;
+    if (/(?:不要|別|不用|無須|取消)(?:幫我)?(?:記住|記下來)/.test(clean)) return null;
+    if (/(?:你記得|記得嗎|有記住|有沒有記|幫我記住什麼|嗎[？?]?$|呢[？?]?$)/.test(clean)) return null;
+    const match = clean.match(/^(?:小家人[，,\s]*)?(?:請|幫我|幫忙|麻煩)?(?:記住|記下來)(?:一下|喔|哦|囉|吧)?[：:\s，,]+(.{2,180})$/);
+    if (!match) return null;
+    const content = match[1].replace(/[。！!]+$/, '').trim();
+    if (content.length < 2) return null;
+    return { content, category: inferMemoryCategory(content) };
+};
+
 const OPEN_GOOGLE_MAPS_TOOL = {
     name: 'open_google_maps',
     description: '當使用者明確說「導航去…」「帶我去…」「打開…的地圖」「看…的實景照片」時，在聊天畫面顯示一鍵開啟 Google 地圖／導航／實景照的醒目卡片。',
@@ -545,6 +588,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
     const silenceBufRef = useRef<Float32Array | null>(null);
     const rearmManualTurnRef = useRef<() => void>(() => {});
     const cookingToolCalledInTurnRef = useRef(false);
+    const savedMemoryInTurnRef = useRef(false);
     const lastCookingStartCallAtRef = useRef(0);
     const pendingAlarmVoiceConfirmAtRef = useRef(0);
     const [isAiSpeaking, setIsAiSpeaking] = useState(false);
@@ -751,6 +795,27 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         setMemoryStore(nextStore);
         void syncMemoryToLiveSession(nextStore);
     }, [syncMemoryToLiveSession]);
+
+    const saveMemoryImmediately = useCallback((rawContent: string, rawCategory?: string): { added: boolean; category: MemoryCategory; content: string } | null => {
+        const content = rawContent.trim();
+        if (content.length < 2) return null;
+        const category: MemoryCategory =
+            rawCategory && VALID_MEMORY_CATEGORIES.has(rawCategory as MemoryCategory)
+                ? (rawCategory as MemoryCategory)
+                : inferMemoryCategory(content);
+        const res = addOrMergeMemoryItem(memoryStoreRef.current, content, category, 'manual');
+        memoryStoreRef.current = res.store;
+        setMemoryStore(res.store);
+        void syncMemoryToLiveSession(res.store);
+        setMemoryNotice(
+            res.added
+                ? `🧠 已立刻記住（${getCategoryLabel(category)}）：${content}`
+                : `🧠 記憶庫中已有相同內容（已更新時間）：${content}`
+        );
+        return { added: res.added, category, content };
+    }, [syncMemoryToLiveSession]);
+    const saveMemoryImmediatelyRef = useRef(saveMemoryImmediately);
+    saveMemoryImmediatelyRef.current = saveMemoryImmediately;
 
     const handleSaveEditMemory = useCallback(async (id: string) => {
         const trimmed = editingMemoryText.trim();
@@ -1086,7 +1151,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 const toolsList: any[] = [];
                 if (useSearchTool) toolsList.push({ googleSearch: {} });
                 if (useFunctionTools) {
-                    const fnDecls: any[] = [...COOKING_GUARD_TOOL_DECLARATIONS];
+                    const fnDecls: any[] = [...COOKING_GUARD_TOOL_DECLARATIONS, SAVE_MEMORY_TOOL];
                     if (mapsPrefsRef.current.mode === 'with_voice_tool') {
                         fnDecls.push(OPEN_GOOGLE_MAPS_TOOL);
                     }
@@ -1559,6 +1624,16 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     }
                 } else if (name === 'stop_cooking_guard') {
                     resultText = cg.stopGuardByTool(args.confirmedEmergency === true);
+                } else if (name === 'save_memory') {
+                    savedMemoryInTurnRef.current = true;
+                    const content = typeof args.content === 'string' ? args.content : '';
+                    const category = typeof args.category === 'string' ? args.category : undefined;
+                    const saved = saveMemoryImmediatelyRef.current(content, category);
+                    resultText = saved
+                        ? saved.added
+                            ? `已立刻寫入長期記憶面板（分類：${getCategoryLabel(saved.category)}）：「${saved.content}」。請簡短親切確認一次即可，切勿重複複述兩遍！`
+                            : `記憶庫中已存在相同內容（已更新時間）：「${saved.content}」。請簡短確認即可！`
+                        : '記憶內容過短或空白，請詢問使用者想記住的完整內容。';
                 } else {
                     resultText = `未知工具：${name}`;
                 }
@@ -1737,7 +1812,14 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     }
                 }
             }
+            if (finalInputText && !savedMemoryInTurnRef.current) {
+                const remCmd = parseExplicitRememberCommand(finalInputText);
+                if (remCmd) {
+                    saveMemoryImmediatelyRef.current(remCmd.content, remCmd.category);
+                }
+            }
             cookingToolCalledInTurnRef.current = false;
+            savedMemoryInTurnRef.current = false;
             // Keep speaking state aligned with remaining queued playback buffers
             const stillPlaying = audioSourcesRef.current.size > 0 || pendingDecodesRef.current > 0;
             modelSpeakingRef.current = stillPlaying;
@@ -1941,6 +2023,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
         rawInputRef.current = '';
         rawOutputRef.current = '';
         cookingToolCalledInTurnRef.current = false;
+        savedMemoryInTurnRef.current = false;
         mediaStreamRef.current?.getTracks().forEach(track => {
             track.onended = null;
             track.stop();
@@ -2087,6 +2170,28 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     { id: (Date.now() + 1).toString(), role: 'ai', text: toolReply!, timestamp: Date.now() },
                 ]);
                 return;
+            }
+
+            // Instant local "幫我記住…" memory saving in text chat
+            const remCmd = parseExplicitRememberCommand(trimmedText);
+            if (remCmd) {
+                const saved = saveMemoryImmediatelyRef.current(remCmd.content, remCmd.category);
+                if (saved) {
+                    setInput('');
+                    setMessages(prev => [
+                        ...prev,
+                        { id: Date.now().toString(), role: 'user', text: trimmedText, timestamp: Date.now() },
+                        {
+                            id: (Date.now() + 1).toString(),
+                            role: 'ai',
+                            text: saved.added
+                                ? `🧠 好喔！已立刻幫你記進長期記憶面板（分類：**${getCategoryLabel(saved.category)}**）：\n「${saved.content}」\n\n之後聊天我都會記得喔！`
+                                : `🧠 這件事我已經記住過囉（已更新時間）：\n「${saved.content}」`,
+                            timestamp: Date.now(),
+                        },
+                    ]);
+                    return;
+                }
             }
         }
 
