@@ -128,11 +128,11 @@ const MicWaveformBar: React.FC<MicWaveformBarProps> = ({
 
   return (
     <div
-      className={`flex flex-col gap-1 ${compact ? 'w-full md:w-auto items-center md:items-start px-0' : 'w-full items-center px-4 sm:px-6 pt-2.5'}`}
+      className={`flex flex-col gap-1 ${compact ? 'w-auto items-start px-0 shrink-0' : 'w-full items-center px-4 sm:px-6 pt-2.5'}`}
       aria-live="polite"
     >
       <div
-        className={`w-full ${compact ? 'max-w-md md:max-w-[260px] rounded-full px-2.5 py-1 gap-2' : 'max-w-md rounded-xl px-3 py-1.5 gap-2.5'} border flex items-center backdrop-blur-sm transition-colors ${
+        className={`${compact ? 'w-[146px] sm:w-[230px] rounded-full px-2 py-0.5 sm:px-2.5 sm:py-1 gap-1.5 sm:gap-2' : 'w-full max-w-md rounded-xl px-3 py-1.5 gap-2.5'} border flex items-center backdrop-blur-sm transition-colors ${
           hasSignal
             ? accent === 'emerald'
               ? 'bg-emerald-500/12 border-emerald-500/40'
@@ -151,13 +151,20 @@ const MicWaveformBar: React.FC<MicWaveformBarProps> = ({
         />
         <canvas
           ref={canvasRef}
-          width={compact ? 180 : 280}
-          height={compact ? 20 : 30}
-          className={`flex-1 min-w-0 ${compact ? 'h-[18px]' : 'h-[26px]'}`}
+          width={compact ? 150 : 280}
+          height={compact ? 18 : 30}
+          className={`flex-1 min-w-0 ${compact ? 'h-[16px] sm:h-[18px]' : 'h-[26px]'}`}
           aria-label="即時麥克風收音音波"
         />
         <span className="text-xs font-medium shrink-0 text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
-          {hasSignal ? '收音正常' : flatlineHint ? '無麥克風訊號' : '待機收音中'}
+          {compact ? (
+            <>
+              <span className="sm:hidden">{hasSignal ? '收音' : flatlineHint ? '無訊號' : '待機'}</span>
+              <span className="hidden sm:inline">{hasSignal ? '收音正常' : flatlineHint ? '無麥克風訊號' : '待機收音中'}</span>
+            </>
+          ) : (
+            hasSignal ? '收音正常' : flatlineHint ? '無麥克風訊號' : '待機收音中'
+          )}
         </span>
       </div>
       {flatlineHint && (

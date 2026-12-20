@@ -2501,9 +2501,9 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 <div className="absolute bottom-[-10%] right-[10%] w-[400px] h-[400px] bg-pink-600/10 rounded-full blur-[100px]"></div>
             </div>
 
-            {/* Header */}
-            <div className="shrink-0 px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 border-b border-zinc-200 dark:border-zinc-800/70 z-10 bg-surface/85 backdrop-blur-md">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            {/* Header — ultra-compact on mobile to maximize chat reading space */}
+            <div className="shrink-0 px-3 sm:px-6 pt-[max(0.4rem,env(safe-area-inset-top))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] pb-1.5 sm:pb-3 border-b border-zinc-200 dark:border-zinc-800/70 z-10 bg-surface/85 backdrop-blur-md">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-2 min-w-0 shrink-0">
                         <button
                             type="button"
@@ -2515,18 +2515,18 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     chatContainerRef.current.scrollTo({ top: chatContainerRef.current.scrollHeight, behavior: 'smooth' });
                                 }
                             }}
-                            className="flex items-center gap-2.5 min-w-0 text-left rounded-xl p-0.5 -m-0.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors"
+                            className="flex items-center gap-2 min-w-0 text-left rounded-xl p-0.5 -m-0.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors"
                             title="回到首頁對話畫面"
                             aria-label="回到首頁"
                         >
-                            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg text-lg shrink-0 ${isActive ? 'shadow-purple-500/50 animate-pulse' : 'shadow-purple-500/30'}`}>
+                            <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg text-base sm:text-lg shrink-0 ${isActive ? 'shadow-purple-500/50 animate-pulse' : 'shadow-purple-500/30'}`}>
                                 🏠
                             </div>
                             <div className="min-w-0">
-                                <h2 className="text-base font-bold text-content truncate leading-tight">{settings.appName || '小家人'}</h2>
-                                <p className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5 truncate">
+                                <h2 className="text-sm sm:text-base font-bold text-content truncate leading-tight">{settings.appName || '小家人'}</h2>
+                                <p className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1 truncate leading-tight">
                                     <span className={`w-2 h-2 rounded-full inline-block shrink-0 ${isConnected ? 'bg-green-500' : isConnecting ? 'bg-amber-400 animate-pulse' : 'bg-zinc-500 dark:bg-zinc-400'}`}></span>
-                                    {isConnected ? '🎙️ 語音對話中...' : isConnecting ? '🔄 連線中...' : '點擊麥克風開始語音聊天 💜'}
+                                    {isConnected ? '語音對話中...' : isConnecting ? '連線中...' : '點麥克風開始聊天'}
                                 </p>
                             </div>
                         </button>
@@ -2543,7 +2543,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                             <button
                                 type="button"
                                 onClick={onOpenCookingGuard}
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
+                                className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
                                     cookingGuard.alarmReason
                                         ? 'bg-red-600 text-white border border-red-400 animate-pulse font-bold'
                                         : cookingGuard.isRunning
@@ -2563,7 +2563,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 setShowLocationPanel(false);
                                 setShowVoicePanel(false);
                             }}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
+                            className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
                                 showMemoryPanel
                                     ? 'bg-purple-500/20 text-purple-800 dark:text-purple-200 border border-purple-500/40'
                                     : (memoryStore.memories.length > 0 || memoryStore.userNickname || memoryStore.attachedProfileIds.length > 0)
@@ -2590,7 +2590,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     setManualLocationInput(userLocation.label);
                                 }
                             }}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all max-w-[140px] ${
+                            className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all max-w-[140px] ${
                                 userLocation
                                     ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25'
                                     : showLocationPanel
@@ -2609,7 +2609,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 setShowLocationPanel(false);
                                 setShowMemoryPanel(false);
                             }}
-                            className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${showVoicePanel ? 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/40' : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'}`}
+                            className={`px-2 py-1 sm:py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${showVoicePanel ? 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/40' : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'}`}
                             title="小家人聲音、性格與防打斷設定"
                             aria-label="語音與性格設定"
                         >
@@ -2620,7 +2620,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         <button
                             type="button"
                             onClick={() => openGuide('overview')}
-                            className="px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content"
+                            className="px-2 py-1 sm:py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content"
                             title="開啟圖文並茂操作說明與常見問題"
                             aria-label="操作說明"
                         >
@@ -2631,7 +2631,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                         <button
                             type="button"
                             onClick={() => openSettingsDrawer('settings')}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
+                            className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-all ${
                                 !settings.apiKeys.gemini.trim()
                                     ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/50 animate-pulse'
                                     : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-content'
@@ -2655,52 +2655,54 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     saveFamilyChatHistory([]);
                                     setShowSuggestions(true);
                                 }}
-                                className="px-2.5 py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content shrink-0 whitespace-nowrap transition-colors"
+                                className="px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-700 hover:text-content shrink-0 whitespace-nowrap transition-colors"
                                 title="清空目前對話畫面（已啟用自動記憶時會保留重點與前情摘要）"
                             >
-                                🔄 新對話
+                                🔄 <span className="hidden sm:inline">新對話</span><span className="sm:hidden">新</span>
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* Persistent Cooking Guard Status Bar when active in background */}
+                {/* Persistent Cooking Guard Status Bar — single slim horizontal line even on narrow phones */}
                 {cookingGuard.isRunning && (
-                    <div className="mt-2.5 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/45 flex flex-wrap items-center justify-between gap-2 text-xs animate-fade-in">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <span className="animate-pulse">🔥</span>
+                    <div className="mt-1.5 sm:mt-2.5 px-2.5 sm:px-3 py-1 sm:py-2 rounded-xl bg-amber-500/15 border border-amber-500/45 flex items-center justify-between gap-1.5 sm:gap-2 text-xs animate-fade-in">
+                        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                            <span className="animate-pulse shrink-0">🔥</span>
                             <span className="font-bold text-content truncate">
                                 {cookingGuard.activeTask.label}
                             </span>
-                            <span className="font-mono font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
+                            <span className="font-mono font-extrabold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
                                 {formatCountdown(cookingGuard.remainingSeconds)}
                             </span>
-                            <span className="hidden sm:inline text-xs text-zinc-600 dark:text-zinc-400">
+                            <span className="hidden sm:inline text-xs text-zinc-600 dark:text-zinc-400 shrink-0">
                                 {cookingGuard.gpsStatus === 'active' ? '· GPS 守護中' : ''}
                             </span>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                             <button
                                 type="button"
                                 onClick={() => cookingGuard.handleExtendMinutes(5)}
-                                className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 font-semibold text-amber-800 dark:text-amber-200"
+                                className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 font-semibold text-amber-800 dark:text-amber-200 whitespace-nowrap"
                             >
-                                +5分
+                                +5<span className="hidden sm:inline">分</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={cookingGuard.handleConfirmStoveOff}
-                                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
+                                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold whitespace-nowrap"
                             >
-                                ✅ 已關火
+                                <span className="sm:hidden">關火</span>
+                                <span className="hidden sm:inline">✅ 已關火</span>
                             </button>
                             {onOpenCookingGuard && (
                                 <button
                                     type="button"
                                     onClick={onOpenCookingGuard}
-                                    className="px-2 py-1 rounded-lg bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content font-medium"
+                                    className="px-2 py-1 rounded-lg bg-zinc-200/80 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-content font-medium whitespace-nowrap"
                                 >
-                                    開啟 →
+                                    <span className="sm:hidden">開→</span>
+                                    <span className="hidden sm:inline">開啟 →</span>
                                 </button>
                             )}
                         </div>
@@ -3649,59 +3651,76 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                 )}
             </div>
 
-            {/* Bottom Control Area — stacked on mobile portrait, compact single-row dock on tablet landscape/desktop */}
+            {/* Bottom Control Area — sleek compact single-row dock across mobile, tablet & desktop */}
             <div className="shrink-0 z-10 bg-surface/90 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800/70">
-                {/* Status + inline waveform strip (compact single line on md+) */}
-                <div className={`flex flex-col md:flex-row md:items-center md:justify-center gap-1.5 md:gap-3 px-4 md:px-6 ${isConnected ? 'pt-2 pb-0.5 md:pt-1.5 md:pb-1' : 'pt-1.5 pb-0.5 md:pt-1.5 md:pb-0.5'}`}>
+                {/* Slim status + inline waveform strip (shown on idle only on md+ to preserve mobile reading area) */}
+                <div className={`items-center justify-center gap-2 sm:gap-3 px-3 sm:px-6 ${
+                    isConnected || isConnecting || Boolean(liveStatusHint)
+                        ? 'flex flex-wrap sm:flex-nowrap pt-1.5 pb-0.5'
+                        : 'hidden md:flex pt-1.5 pb-0.5'
+                }`}>
                     {isConnected && (
-                        <div className="w-full md:w-auto flex justify-center shrink-0">
-                            <MicWaveformBar
-                                analyser={micAnalyser}
-                                isActive={isConnected}
-                                micPassingRef={micPassingRef}
-                                accent="purple"
-                                compact
-                            />
-                        </div>
+                        <MicWaveformBar
+                            analyser={micAnalyser}
+                            isActive={isConnected}
+                            micPassingRef={micPassingRef}
+                            accent="purple"
+                            compact
+                        />
                     )}
 
-                    {/* Status text & Manual Finish-Speaking / Skip Controls (hidden on mobile here; shown right beneath big mic on mobile) */}
-                    <div className="hidden md:flex flex-wrap items-center justify-center gap-2 min-w-0">
-                        <p className="text-center text-xs text-zinc-600 dark:text-zinc-400 font-medium truncate">
+                    <div className="flex items-center justify-center gap-1.5 sm:gap-2 min-w-0">
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium truncate">
                             {isConnected
                                 ? isAiSpeaking
-                                    ? (voiceConfig.antiInterruptMode ?? 'finish_speaking') === 'finish_speaking'
-                                        ? `🔊 ${assistantName}說話中（講完自動換你說）`
-                                        : `🔊 ${assistantName}說話中（靠近說話可打斷）`
+                                    ? (
+                                        <>
+                                            <span className="sm:hidden">🔊 說話中</span>
+                                            <span className="hidden sm:inline">
+                                                {(voiceConfig.antiInterruptMode ?? 'finish_speaking') === 'finish_speaking'
+                                                    ? `🔊 ${assistantName}說話中（講完自動換你說）`
+                                                    : `🔊 ${assistantName}說話中（靠近說話可打斷）`}
+                                            </span>
+                                        </>
+                                    )
                                     : isWaitingManualReply
-                                        ? `🤔 ${assistantName}正在整理回應中...`
+                                        ? `🤔 整理回應中...`
                                         : liveStatusHint
                                             ? liveStatusHint
-                                            : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
-                                                ? '✋ 長話專講中：講完按右邊「我說完了」'
-                                                : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
+                                            : (
+                                                <>
+                                                    <span className="sm:hidden">
+                                                        {(voiceConfig.turnDetectMode ?? 'auto') === 'manual' ? '✋ 長話中' : '聆聽中'}
+                                                    </span>
+                                                    <span className="hidden sm:inline">
+                                                        {(voiceConfig.turnDetectMode ?? 'auto') === 'manual'
+                                                            ? '✋ 長話專講中：講完按右邊「我說完了」'
+                                                            : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'}
+                                                    </span>
+                                                </>
+                                            )
                                 : isConnecting
-                                    ? `正在連線到${assistantName}...`
+                                    ? `連線中...`
                                     : '點擊左側麥克風開始語音，或直接打字／上傳照片短片'}
                         </p>
                         {isConnected && !isAiSpeaking && isWaitingManualReply && (
                             <button
                                 type="button"
                                 onClick={handleCancelWaitingReply}
-                                className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
+                                className="px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 whitespace-nowrap transition-colors"
                                 title="取消等待並立即重新開啟麥克風繼續說話"
                             >
-                                ↩️ 繼續說話
+                                ↩️ <span className="sm:hidden">繼續</span><span className="hidden sm:inline">繼續說話</span>
                             </button>
                         )}
                         {isConnected && !isAiSpeaking && !isWaitingManualReply && ((voiceConfig.turnDetectMode ?? 'auto') === 'manual' || hasPendingUserSpeech) && (
                             <button
                                 type="button"
                                 onClick={() => void handleManualFinishSpeaking()}
-                                className="px-2.5 py-0.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-sm shrink-0 transition-colors"
+                                className="px-2.5 py-0.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-sm shrink-0 whitespace-nowrap transition-colors"
                                 title="立即告知小家人你已經說完了，請她馬上回應"
                             >
-                                ✋ 我說完了・請回應
+                                ✋ <span className="sm:hidden">說完了</span><span className="hidden sm:inline">我說完了・請回應</span>
                             </button>
                         )}
                         {isConnected && isAiSpeaking && (
@@ -3719,121 +3738,56 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                     setIsAiSpeaking(false);
                                     rearmManualTurnIfReady();
                                 }}
-                                className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
+                                className="px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 whitespace-nowrap transition-colors"
                                 title="立即停止播放小家人目前聲音"
                             >
-                                🔇 略過聲音
+                                🔇 <span className="sm:hidden">略過</span><span className="hidden sm:inline">略過聲音</span>
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* Main Controls: stacked on mobile (< md), sleek inline single row on tablet landscape/desktop (md+) */}
-                <div className="flex flex-col md:flex-row md:items-center gap-0 md:gap-3 px-0 md:px-6 md:py-1">
-                    {/* Mic Button */}
-                    <div className={`flex justify-center shrink-0 ${isConnected ? 'py-2 pb-1 md:p-0' : 'py-2.5 pb-1.5 md:p-0'}`}>
-                        <button
-                            type="button"
-                            onClick={toggleConnection}
-                            aria-label={isConnected ? '結束語音對話' : isConnecting ? '連線中' : '開始語音對話'}
-                            className={`relative w-16 h-16 md:w-12 md:h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
-                                isConnected
-                                    ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-lg shadow-red-500/40 hover:shadow-red-500/60 scale-110 md:scale-100'
-                                    : isConnecting
-                                        ? 'bg-gradient-to-br from-yellow-500 to-amber-600 shadow-lg shadow-yellow-500/40 animate-pulse'
-                                        : 'bg-gradient-to-br from-purple-500 to-pink-600 shadow-lg shadow-purple-500/40 hover:shadow-purple-500/60 hover:scale-105 active:scale-95'
-                            }`}
-                            title={isConnected ? '結束語音對話' : isConnecting ? '連線中...' : '開始語音對話'}
-                        >
-                            {/* Pulse rings when connected */}
-                            {isConnected && (
-                                <>
-                                    <span className="absolute inset-0 rounded-full bg-red-500/30 animate-ping" style={{animationDuration: '2s'}}></span>
-                                    <span className="absolute inset-[-4px] md:inset-[-3px] rounded-full border-2 border-red-400/20 animate-ping" style={{animationDuration: '3s'}}></span>
-                                </>
-                            )}
-
-                            {isConnected ? (
-                                <svg className="w-8 h-8 md:w-5 md:h-5 text-white relative z-10" fill="currentColor" viewBox="0 0 24 24">
-                                    <rect x="6" y="6" width="12" height="12" rx="2" />
-                                </svg>
-                            ) : isConnecting ? (
-                                <svg className="w-8 h-8 md:w-5 md:h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                            ) : (
-                                <svg className="w-8 h-8 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 15a3 3 0 003-3V5a3 3 0 00-6 0v7a3 3 0 003 3z" />
-                                </svg>
-                            )}
-                        </button>
-                    </div>
-
-                    {/* Mobile-only Status text & Controls right beneath the big mic */}
-                    <div className="flex md:hidden flex-wrap items-center justify-center gap-2 mb-2 px-4">
-                        <p className="text-center text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-                            {isConnected
-                                ? isAiSpeaking
-                                    ? (voiceConfig.antiInterruptMode ?? 'finish_speaking') === 'finish_speaking'
-                                        ? `🔊 ${assistantName}說話中（講完自動換你說）`
-                                        : `🔊 ${assistantName}說話中（靠近說話可打斷）`
-                                    : isWaitingManualReply
-                                        ? `🤔 ${assistantName}正在整理回應中...`
-                                        : liveStatusHint
-                                            ? liveStatusHint
-                                            : (voiceConfig.turnDetectMode ?? 'auto') === 'manual'
-                                                ? '✋ 長話專講中：想講多久都可以，講完按右邊「我說完了」'
-                                                : '正在聆聽...直接說話即可（講很長沒回可按「我說完了」）🎙️'
+                {/* Single-row inline controls on ALL screen sizes (mobile, tablet, desktop) */}
+                <div className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-6 py-1.5 sm:py-1">
+                    {/* Compact Mic / Stop Button (44px mobile, 48px tablet/desktop) */}
+                    <button
+                        type="button"
+                        onClick={toggleConnection}
+                        aria-label={isConnected ? '結束語音對話' : isConnecting ? '連線中' : '開始語音對話'}
+                        className={`relative shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
+                            isConnected
+                                ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-lg shadow-red-500/40 hover:shadow-red-500/60'
                                 : isConnecting
-                                    ? `正在連線到${assistantName}...`
-                                    : '點擊麥克風開始語音對話'}
-                        </p>
-                        {isConnected && !isAiSpeaking && isWaitingManualReply && (
-                            <button
-                                type="button"
-                                onClick={handleCancelWaitingReply}
-                                className="px-3 py-1 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
-                                title="取消等待並立即重新開啟麥克風繼續說話"
-                            >
-                                ↩️ 繼續說話
-                            </button>
+                                    ? 'bg-gradient-to-br from-yellow-500 to-amber-600 shadow-lg shadow-yellow-500/40 animate-pulse'
+                                    : 'bg-gradient-to-br from-purple-500 to-pink-600 shadow-lg shadow-purple-500/40 hover:shadow-purple-500/60 hover:scale-105 active:scale-95'
+                        }`}
+                        title={isConnected ? '結束語音對話' : isConnecting ? '連線中...' : '開始語音對話'}
+                    >
+                        {isConnected && (
+                            <>
+                                <span className="absolute inset-0 rounded-full bg-red-500/30 animate-ping" style={{animationDuration: '2s'}}></span>
+                                <span className="absolute inset-[-3px] rounded-full border-2 border-red-400/20 animate-ping" style={{animationDuration: '3s'}}></span>
+                            </>
                         )}
-                        {isConnected && !isAiSpeaking && !isWaitingManualReply && ((voiceConfig.turnDetectMode ?? 'auto') === 'manual' || hasPendingUserSpeech) && (
-                            <button
-                                type="button"
-                                onClick={() => void handleManualFinishSpeaking()}
-                                className="px-3 py-1 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-sm shrink-0 transition-colors"
-                                title="立即告知小家人你已經說完了，請她馬上回應"
-                            >
-                                ✋ 我說完了・請回應
-                            </button>
+
+                        {isConnected ? (
+                            <svg className="w-5 h-5 text-white relative z-10" fill="currentColor" viewBox="0 0 24 24">
+                                <rect x="6" y="6" width="12" height="12" rx="2" />
+                            </svg>
+                        ) : isConnecting ? (
+                            <svg className="w-5 h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        ) : (
+                            <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M12 15a3 3 0 003-3V5a3 3 0 00-6 0v7a3 3 0 003 3z" />
+                            </svg>
                         )}
-                        {isConnected && isAiSpeaking && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    mutedTurnRef.current = true;
-                                    pendingDecodesRef.current = 0;
-                                    audioSourcesRef.current.forEach(s => { try { s.stop(); } catch {} });
-                                    audioSourcesRef.current.clear();
-                                    nextStartTimeRef.current = 0;
-                                    lastPlaybackExpectedEndWallMsRef.current = 0;
-                                    modelSpeakingRef.current = false;
-                                    micCooldownUntilRef.current = Date.now() + 250;
-                                    setIsAiSpeaking(false);
-                                    rearmManualTurnIfReady();
-                                }}
-                                className="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-purple-500/20 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-content shrink-0 transition-colors"
-                                title="立即停止播放小家人目前聲音"
-                            >
-                                🔇 略過聲音
-                            </button>
-                        )}
-                    </div>
+                    </button>
 
                     {/* Text input + Ephemeral Photo/Short-Video Upload — always available */}
-                    <form onSubmit={handleSubmit} className="flex-1 min-w-0 px-4 md:px-0 pt-2 md:pt-0 pb-1 md:pb-0 space-y-2">
+                    <form onSubmit={handleSubmit} className="flex-1 min-w-0 space-y-2">
                         <input
                             ref={mediaInputRef}
                             type="file"
@@ -3898,7 +3852,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 disabled={isAnalyzingMedia}
                                 title="上傳照片（最多 3 張）或 15 秒內短影片（含聲音）讓小家人分析，原檔不儲存"
                                 aria-label="上傳照片或短影片分析"
-                                className={`absolute left-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-base transition-colors disabled:opacity-40 ${
+                                className={`absolute left-1.5 sm:left-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-base transition-colors disabled:opacity-40 ${
                                     pendingMedia.length > 0
                                         ? 'bg-purple-500/20 text-purple-600 dark:text-purple-300'
                                         : 'text-zinc-500 hover:text-content hover:bg-zinc-200/70 dark:hover:bg-zinc-800'
@@ -3913,18 +3867,16 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                                 onChange={(e) => setInput(e.target.value)}
                                 placeholder={
                                     pendingMedia.length > 0
-                                        ? '想問什麼都可以（留空也會自動幫你重點分析）...'
-                                        : isConnected
-                                          ? '也可以打字，或上傳照片／短影片...'
-                                          : '輸入文字，或上傳照片／短影片...'
+                                        ? '想問什麼都可以...'
+                                        : '輸入文字／傳照片...'
                                 }
-                                className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl pl-12 pr-12 py-2.5 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all shadow-sm text-sm text-content placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
+                                className="w-full bg-background dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl pl-10 sm:pl-12 pr-11 sm:pr-12 py-2 sm:py-2.5 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all shadow-sm text-sm text-content placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
                             />
                             <button
                                 type="submit"
                                 disabled={isAnalyzingMedia || (!input.trim() && pendingMedia.length === 0)}
                                 aria-label={pendingMedia.length > 0 ? '送出照片或短影片分析' : '傳送文字訊息'}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 p-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
                             </button>
@@ -3932,7 +3884,7 @@ const ChatView: React.FC<{ onOpenCookingGuard?: () => void }> = ({ onOpenCooking
                     </form>
                 </div>
 
-                <div className="px-4 pb-[max(0.45rem,env(safe-area-inset-bottom))] md:pb-1.5 pt-0.5 text-center">
+                <div className="px-4 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:pb-1 pt-0.5 text-center">
                     <span className="text-[0.6875rem] text-zinc-500/90 dark:text-zinc-400/80 select-none">
                         v{APP_VERSION} · © 2026 Cody老爹與AI協作
                     </span>
